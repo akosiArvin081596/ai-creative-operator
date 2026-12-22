@@ -176,7 +176,7 @@ class Pipeline:
         attempt = Attempt(
             number=number,
             model=job.video_model,
-            prompt=build_prompt(board, job.brief.aspect_ratio, job.video_model, notes),
+            prompt=build_prompt(board, job.brief.aspect_ratio, notes),
             duration=board.total_seconds,
         )
         request = self._request(job, attempt)

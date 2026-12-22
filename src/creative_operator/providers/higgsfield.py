@@ -15,10 +15,7 @@ from ..errors import PermanentError, TransientError
 from .base import GenerationRequest, ProviderState, ProviderStatus
 
 # Settings outside the generic request. Each model names its quality and audio switches itself.
-MODEL_PARAMS = {
-    "kling3_0": {"mode": "pro", "sound": "on"},
-    "seedance_2_5": {"mode": "t2v", "resolution": "720p", "generate_audio": "true"},
-}
+MODEL_PARAMS = {"kling3_0": {"mode": "pro", "sound": "on"}}
 REFUSED = {"nsfw", "ip_detected"}
 FAILED = {"failed", "canceled", "cancelled"} | REFUSED
 # The CLI's wording for a request it refused before any job existed.
