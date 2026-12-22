@@ -22,7 +22,12 @@ class JobStore:
         return self.root / job_id
 
     def create(
-        self, brief: Brief, provider: str, video_model: str, storyboard: Storyboard | None = None
+        self,
+        brief: Brief,
+        provider: str,
+        video_model: str,
+        storyboard: Storyboard | None = None,
+        llm: str = "claude",
     ) -> Job:
         job_id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
         job = Job(
@@ -30,6 +35,7 @@ class JobStore:
             brief=brief,
             provider=provider,
             video_model=video_model,
+            llm=llm,
             storyboard=storyboard,
         )
         self.save(job)

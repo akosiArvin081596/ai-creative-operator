@@ -69,7 +69,7 @@ class Scene(BaseModel):
     description: str
     camera: str
     video_prompt: str
-    caption: str = Field(default="", description="On-screen text, added in post.")
+    caption: str = Field(description="On-screen text added in post; empty when there is none.")
 
 
 class EndCard(BaseModel):
@@ -150,6 +150,7 @@ class Job(BaseModel):
     brief: Brief
     provider: str
     video_model: str
+    llm: str = "claude"
     strategy: Strategy | None = None
     storyboard: Storyboard | None = None
     attempts: list[Attempt] = []

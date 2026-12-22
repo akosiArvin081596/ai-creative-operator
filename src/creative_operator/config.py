@@ -10,6 +10,9 @@ from pydantic import BaseModel
 
 class Settings(BaseModel):
     runs_dir: Path = Path("runs")
+    fixtures_dir: Path = Path("fixtures/nomadguard")
+    llm_model: str = "claude-opus-5-6"
+    llm_effort: str = "high"
     video_model: str = "kling3_0"
     max_attempts: int = 2
     max_credits: float = 60.0
