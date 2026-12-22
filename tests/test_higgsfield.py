@@ -1,5 +1,6 @@
 """How the Higgsfield adapter sorts CLI output into retry, stop, running or done."""
 
+import http.client
 import io
 import subprocess
 import urllib.request
@@ -86,6 +87,41 @@ def test_a_submit_with_an_unknown_outcome_is_never_retried_blindly(
     assert caught.value.kind == "submit_unconfirmed"
     with pytest.raises(TransientError):
         HiggsfieldProvider().get_status("job-1")
+
+
+@pytest.mark.parametrize(
+    ("stderr", "kind"),
+    [
+        ("Error: HTTP 500 Internal Server Error", "submit_unconfirmed"),
+        ("Error: EOF", "submit_unconfirmed"),
+        ("Error: Invalid values: duration=99 (allowed: 3-15)", "provider_request"),
+        ("Error: Session expired", "sign_in"),
+    ],
+)
+def test_a_failed_submit_counts_as_unknown_unless_the_cli_names_a_rejection(
+    monkeypatch, stderr, kind
+):
+    """Only a named rejection lets a later resume submit again by itself."""
+    fake_cli(monkeypatch, returncode=1, stderr=stderr)
+
+    with pytest.raises(PermanentError) as caught:
+        HiggsfieldProvider().generate(REQUEST)
+
+    assert caught.value.kind == kind
+
+
+def test_a_chunked_download_that_breaks_is_retried(monkeypatch, tmp_path):
+    class Broken(io.BytesIO):
+        headers = {}
+
+        def read(self, size=-1):
+            raise http.client.IncompleteRead(b"partial")
+
+    fake_cli(monkeypatch, stdout='{"status": "completed", "result_url": "https://cdn.test/a.mp4"}')
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout: Broken())
+
+    with pytest.raises(TransientError):
+        HiggsfieldProvider().get_result("job-1", tmp_path / "take.mp4")
 
 
 def test_a_submit_sends_the_models_settings_and_reads_back_the_job_id(monkeypatch):

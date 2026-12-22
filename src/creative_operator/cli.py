@@ -10,7 +10,7 @@ import typer
 from pydantic import BaseModel, ValidationError
 
 from .config import Settings
-from .errors import PermanentError
+from .errors import PipelineError
 from .llm.base import LLM
 from .llm.claude import ClaudeLLM
 from .llm.recorded import RecordingLLM, ReplayLLM
@@ -167,7 +167,7 @@ def resume(
     if provider_job or resubmit:
         try:
             pipeline.settle_submit(job, provider_job)
-        except PermanentError as exc:
+        except PipelineError as exc:
             raise typer.BadParameter(str(exc)) from None
     _finish(pipeline.run(job), store)
 

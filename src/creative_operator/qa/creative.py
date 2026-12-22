@@ -76,9 +76,7 @@ def extract_frames(video: Path, times: list[float], folder: Path) -> list[Path]:
     return frames
 
 
-def review(
-    llm: LLM, video: Path, duration: float, job: Job, folder: Path, settings: Settings
-) -> CreativeQA:
+def review(llm: LLM, video: Path, duration: float, job: Job, folder: Path) -> CreativeQA:
     times = frame_times(duration)
     frames = extract_frames(video, times, folder)
     board = job.storyboard
@@ -95,29 +93,33 @@ def review(
         + f"\n- end card: '{board.end_card.headline}' with the button '{board.end_card.cta}'"
     )
     return ask_checked(
-        llm,
-        CreativeQA,
-        system=SYSTEM,
-        prompt=prompt,
-        images=frames,
-        check=lambda qa: review_problems(qa, settings),
+        llm, CreativeQA, system=SYSTEM, prompt=prompt, images=frames, check=scale_problems
     )
 
 
-def review_problems(qa: CreativeQA, settings: Settings) -> list[str]:
-    """Is the review itself usable? Scores on another scale would pass or fail everything."""
-    problems = [
+def scale_problems(qa: CreativeQA) -> list[str]:
+    """Scores on another scale would pass or fail everything.
+
+    This is the only rule a review is sent back for. It says nothing about the pass marks: a
+    reviewer that knows them can turn a fail into a pass by raising its scores.
+    """
+    return [
         f"the {dimension} score is {getattr(qa, dimension).score}; scores run from 1 to 10"
         for dimension in DIMENSIONS
         if not 1 <= getattr(qa, dimension).score <= 10
     ]
-    if not problems and creative_problems(qa, settings) and not qa.prompt_changes.strip():
-        # Without them the next take would be the same prompt again, paid for a second time.
-        problems.append(
-            f"these scores fail the pass rule (each at least {settings.min_score}, mean at least "
-            f"{settings.min_mean_score:g}), so prompt_changes must say what to change"
-        )
-    return problems
+
+
+def retake_notes(qa: CreativeQA) -> str:
+    """What the next take should change, so a failed take is never followed by the same prompt.
+
+    The reviewer's own instructions when it gave any, otherwise the faults it listed.
+    """
+    if qa.prompt_changes.strip():
+        return qa.prompt_changes.strip()
+    if qa.defects:
+        return "avoid " + "; ".join(qa.defects)
+    return qa.summary.strip()
 
 
 def creative_problems(qa: CreativeQA, settings: Settings) -> list[str]:

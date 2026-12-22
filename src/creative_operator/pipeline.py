@@ -13,7 +13,7 @@ from .errors import PermanentError, PipelineError, PollTimeout, with_retries
 from .llm.base import LLM
 from .models import Attempt, Event, Job, JobError, JobState, Storyboard, TechnicalQA, now
 from .providers.base import GenerationRequest, ProviderState, ProviderStatus, VideoProvider
-from .qa.creative import creative_problems, review
+from .qa.creative import creative_problems, retake_notes, review
 from .qa.technical import check_video
 from .stages.prompt_builder import build_prompt
 from .stages.storyboard import plan_storyboard, storyboard_problems
@@ -97,6 +97,9 @@ class Pipeline:
         attempt = job.attempts[-1] if job.attempts else None
         if attempt is None or attempt.provider_job_id or attempt.provider_status != SUBMITTING:
             raise PermanentError("this job has no unconfirmed submit", kind="configuration")
+        if provider_job_id:
+            # Asked before anything is saved: a mistyped id raises here and can be given again.
+            self._retry(lambda: self.provider.get_status(provider_job_id))
         attempt.provider_job_id = provider_job_id
         attempt.provider_status = "submitted" if provider_job_id else None
         answer = f"adopted provider job {provider_job_id}" if provider_job_id else "will resubmit"
@@ -160,7 +163,6 @@ class Pipeline:
             # It never reached the provider. Rebuilt from scratch, so an edited storyboard and
             # the credit ceiling apply to what is sent now.
             job.attempts.pop()
-            last = job.attempts[-1] if job.attempts else None
         number = len(job.attempts) + 1
         if number > self.settings.max_attempts:
             raise PermanentError(
@@ -169,7 +171,8 @@ class Pipeline:
             )
         board = self._usable_storyboard(job)
         # A take that failed creative review passes the reviewer's corrections to the next one.
-        notes = last.creative.prompt_changes if last and last.creative else ""
+        reviewed = next((a.creative for a in reversed(job.attempts) if a.creative), None)
+        notes = retake_notes(reviewed) if reviewed else ""
         attempt = Attempt(
             number=number,
             model=job.video_model,
@@ -241,9 +244,7 @@ class Pipeline:
         if technical.valid and llm:
             frames = folder / f"attempt-{attempt.number}-frames"
             duration = technical.duration or float(board.total_seconds)
-            attempt.creative = self._retry(
-                lambda: review(llm, video, duration, job, frames, settings)
-            )
+            attempt.creative = self._retry(lambda: review(llm, video, duration, job, frames))
             attempt.qa_problems = creative_problems(attempt.creative, settings)
         elif technical.valid:
             self._note(job, "creative QA skipped: no language model is configured")

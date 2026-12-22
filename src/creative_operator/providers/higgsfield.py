@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import shutil
 import subprocess
@@ -20,8 +21,9 @@ MODEL_PARAMS = {
 }
 REFUSED = {"nsfw", "ip_detected"}
 FAILED = {"failed", "canceled", "cancelled"} | REFUSED
-# Failures whose outcome is unknown: the call may or may not have reached the API. A read is
-# simply repeated. A submit is never repeated, because the first one may already be paid for.
+# The CLI's wording for a request it refused before any job existed.
+REJECTED_SIGNS = ("invalid values", "unknown params", "missing required params")
+# Failures worth repeating for a read: the call may simply not have reached the API.
 UNCLEAR_SIGNS = (
     "timed out", "timeout", "connection", "temporar", "<html", "captcha", "gateway",
     "502", "503", "504",
@@ -84,8 +86,8 @@ class HiggsfieldProvider:
             ):
                 shutil.copyfileobj(response, out)
                 expected = response.headers.get("Content-Length")
-        except (urllib.error.URLError, OSError) as exc:
-            raise TransientError(f"downloading the video failed: {exc}") from exc
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
+            raise TransientError(f"downloading the video failed: {exc!r}") from exc
         # A connection that drops mid-body ends the copy without an error. A short file would
         # fail QA and buy a new take while the finished one is still at the provider.
         written = part.stat().st_size
@@ -135,7 +137,11 @@ class HiggsfieldProvider:
                 )
             if any(sign in lowered for sign in CREDIT_SIGNS):
                 raise PermanentError(f"Higgsfield is out of credits: {output}", kind="credits")
-            if any(sign in lowered for sign in UNCLEAR_SIGNS):
+            # A read is repeated only for errors known to be passing. A submit is the reverse:
+            # unless the CLI names a rejection, the job may exist and may already be paid for.
+            rejected = any(sign in lowered for sign in REJECTED_SIGNS)
+            unclear = submit or any(sign in lowered for sign in UNCLEAR_SIGNS)
+            if unclear and not rejected:
                 raise self._unclear(f"failed: {output}", submit)
             raise PermanentError(f"Higgsfield rejected the call: {output}", kind="provider_request")
         try:

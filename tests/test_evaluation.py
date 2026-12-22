@@ -11,10 +11,10 @@ from creative_operator.post.assemble import finish
 from creative_operator.providers.mock import MockProvider
 
 
-def make_review(score: int, changes: str = "") -> CreativeQA:
+def make_review(score: int, changes: str = "", defects: tuple[str, ...] = ()) -> CreativeQA:
     given = Score(score=score, evidence="seen at 0.7s")
     return CreativeQA(
-        defects=[],
+        defects=list(defects),
         realism=given,
         visual_consistency=given,
         brief_adherence=given,
@@ -88,10 +88,7 @@ def test_a_low_creative_score_regenerates_once_with_the_reviewers_notes_then_rej
     store, settings, brief, storyboard
 ):
     provider = MockProvider(size=SMALL)
-    reviewer = ScriptedLLM(
-        make_review(4, "Keep the coat camel in every shot."),
-        make_review(5, "Hold the first shot longer."),
-    )
+    reviewer = ScriptedLLM(make_review(4, "Keep the coat camel in every shot."), make_review(5))
 
     job = Pipeline(store, provider, settings, reviewer).run(
         store.create(brief, "mock", "kling3_0", storyboard)
@@ -102,3 +99,21 @@ def test_a_low_creative_score_regenerates_once_with_the_reviewers_notes_then_rej
     assert "Keep the coat camel in every shot." in job.attempts[1].prompt
     assert job.attempts[1].qa_problems[0] == "realism scored 5, below the minimum of 6"
     assert (store.job_dir(job.id) / job.final_video).is_file()
+
+
+def test_a_failed_review_without_notes_is_never_asked_again_and_its_faults_become_the_notes(
+    store, settings, brief, storyboard
+):
+    """Asking again would let the reviewer raise its scores; an identical prompt would be waste."""
+    reviewer = ScriptedLLM(
+        make_review(5, defects=("the coat changes colour at 8.2s",)), make_review(8)
+    )
+
+    job = Pipeline(store, MockProvider(size=SMALL), settings, reviewer).run(
+        store.create(brief, "mock", "kling3_0", storyboard)
+    )
+
+    assert job.state == JobState.FINALIZED
+    assert [attempt.passed for attempt in job.attempts] == [False, True]
+    assert len(reviewer.prompts) == 2
+    assert "avoid the coat changes colour at 8.2s" in job.attempts[1].prompt

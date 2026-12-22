@@ -81,6 +81,48 @@ def test_an_unconfirmed_submit_is_never_sent_again_until_a_person_settles_it(
     assert finished.attempts[0].provider_job_id == "job-found-at-the-provider"
 
 
+class StrictProvider(MockProvider):
+    """Like the real provider, it does not know a job id it never issued."""
+
+    def get_status(self, job_id):
+        if job_id != "mock-1":
+            raise PermanentError("Job not found", kind="provider_request")
+        return super().get_status(job_id)
+
+
+def unconfirmed_job(store, settings, brief, storyboard):
+    failure = PermanentError("the submit timed out", kind="submit_unconfirmed")
+    job = store.create(brief, "mock", "kling3_0", storyboard)
+    return Pipeline(store, UnclearSubmitProvider(failure), settings).run(job)
+
+
+def test_a_mistyped_provider_job_id_is_refused_and_can_be_given_again(
+    store, settings, brief, storyboard
+):
+    job = unconfirmed_job(store, settings, brief, storyboard)
+    pipeline = Pipeline(store, StrictProvider(size=SMALL), settings)
+
+    with pytest.raises(PermanentError, match="Job not found"):
+        pipeline.settle_submit(job, "mock-l")
+    assert store.load(job.id).attempts[0].provider_job_id is None
+
+    pipeline.settle_submit(job, "mock-1")
+    assert pipeline.run(job).state == JobState.FINALIZED
+
+
+def test_resubmit_sends_the_take_once_more_and_only_once(store, settings, brief, storyboard):
+    job = unconfirmed_job(store, settings, brief, storyboard)
+    provider = MockProvider(size=SMALL)
+    pipeline = Pipeline(store, provider, settings)
+
+    pipeline.settle_submit(job, None)
+    finished = pipeline.run(job)
+
+    assert finished.state == JobState.FINALIZED
+    assert provider.generate_calls == 1
+    assert len(finished.attempts) == 1
+
+
 def test_a_take_that_never_reached_the_provider_is_rebuilt_on_resume(
     store, settings, brief, storyboard
 ):
@@ -145,6 +187,14 @@ def test_a_refused_prompt_stops_the_job_without_retrying(store, settings, brief,
     assert not job.error.retryable
     assert provider.generate_calls == 1
     assert "nsfw" in job.attempts[0].error
+
+    # The error says to edit the storyboard and resume. An edit that breaks the rules must be
+    # caught before another take is paid for.
+    job.storyboard.scenes[1].duration = 40
+    resumed = Pipeline(store, provider, settings).run(job)
+
+    assert resumed.error.kind == "invalid_storyboard"
+    assert provider.generate_calls == 1
 
 
 def test_the_credit_ceiling_stops_the_job_before_anything_is_submitted(
