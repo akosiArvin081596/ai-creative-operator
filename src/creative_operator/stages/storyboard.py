@@ -26,11 +26,16 @@ text.
 Structure:
 - 3 or 4 scenes, whole seconds each. The total must be between {min_seconds} and {max_seconds} \
 seconds; aim for 12.
-- Scene 1 is the hook: at most 3 seconds, and it shows the tension at once.
-- The final scene runs at least 4 seconds and settles into a calm, stable frame with open space \
-in the lower third, because the end card fades in over it.
+- Scene 1 is the hook: at most 3 seconds, and it shows the tension at once. Its caption sits a \
+quarter of the way down the frame, so compose the shot with the protagonist's face in the lower \
+two thirds and plain background above it.
+- The final scene runs at least 4 seconds and settles into a calm, stable frame. The end card \
+covers the lower half of the frame, so the protagonist stays in the upper third and nothing \
+that matters sits below the middle.
 - Follow the selected angle's concept from first frame to last. The story must read with the \
-sound off.
+sound off: the viewer sees the problem, then what changes it, then the result.
+- The turning point shows its cause, for example the protagonist reading their phone, and that \
+scene's caption names the brand as what changed.
 
 look (stated once; code repeats it in front of every shot):
 - protagonist: one specific person the audience identifies with: age, hair, wardrobe with colours.
@@ -46,7 +51,7 @@ do not describe them again. No dialogue and nobody speaking to camera.
 - Never ask for readable text, logos, brand names, numbers or app interfaces in frame. A phone \
 is seen from behind or as a soft glow on the face; boards and signs stay out of focus.
 - caption: on-screen text added in post, at most 5 words, or an empty string. Scene 1's caption \
-is the hook line.
+is the hook line. Later captions sit two thirds of the way down the frame.
 
 audio: one sentence of ambience and music for the whole ad. No voice.
 end_card: a headline of at most 5 words that carries the core message, and a cta of at most 3 words.
