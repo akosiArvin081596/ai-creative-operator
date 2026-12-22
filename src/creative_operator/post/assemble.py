@@ -7,6 +7,7 @@ the video, because lettering produced by a video model is unreliable.
 from __future__ import annotations
 
 import subprocess
+from itertools import combinations, pairwise
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -40,13 +41,27 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: float) -> list[str]:
+    """Filling each line in turn decides how many lines are needed. The breaks are then moved
+    to make the lines as even as possible, so one word is never left alone on the last line."""
+    words = text.split()
     lines: list[str] = []
-    for word in text.split():
+    for word in words:
         candidate = f"{lines[-1]} {word}" if lines else word
         if lines and draw.textlength(candidate, font=font) <= max_width:
             lines[-1] = candidate
         else:
             lines.append(word)
+    if len(lines) < 2:
+        return lines
+
+    def widest(candidate: list[str]) -> float:
+        return max(draw.textlength(line, font=font) for line in candidate)
+
+    for breaks in combinations(range(1, len(words)), len(lines) - 1):
+        edges = (0, *breaks, len(words))
+        candidate = [" ".join(words[a:b]) for a, b in pairwise(edges)]
+        if widest(candidate) < widest(lines):
+            lines = candidate
     return lines
 
 
