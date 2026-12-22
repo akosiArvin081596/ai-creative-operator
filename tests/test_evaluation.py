@@ -2,6 +2,8 @@
 
 from functools import partial
 
+from PIL import Image, ImageStat
+
 from conftest import FINAL, SMALL, ScriptedLLM
 from creative_operator.models import CreativeQA, JobState, Score
 from creative_operator.pipeline import Pipeline
@@ -34,7 +36,6 @@ def test_a_good_take_is_finished_to_the_delivery_format_and_reviewed_on_ten_fram
     job = pipeline.run(store.create(brief, "mock", "kling3_0", storyboard))
 
     assert job.state == JobState.FINALIZED, job.events[-1].message
-    folder = store.job_dir(job.id)
     assert job.final_video == "attempt-1-final.mp4"
     technical = job.attempts[0].technical
     assert (technical.resolution, technical.fps, technical.pixel_format) == (
@@ -44,20 +45,53 @@ def test_a_good_take_is_finished_to_the_delivery_format_and_reviewed_on_ten_fram
     )
     assert technical.video_codec == "h264"
     assert technical.has_audio
-    # Scene 2 has no caption; scene 3's caption shows until the end card takes over.
-    assert {path.name for path in (folder / "overlays").iterdir()} == {
-        "caption-1.png",
-        "caption-3.png",
-        "end-card.png",
-    }
-    assert len(reviewer.images[0]) == 10
+
+    # The overlays are judged on the frames themselves: 0.7s is under the hook caption,
+    # 6.4s is a scene with no caption, 11.8s is under the end card.
+    frames = reviewer.images[0]
+    assert len(frames) == 10
+    hook, plain, card = frames[1], frames[6], frames[9]
+    assert white_pixels(hook, 0.20, 0.34) > 10 * white_pixels(plain, 0.20, 0.34) + 300
+    assert brightness(card, 0.88, 1.0) < 0.4 * brightness(plain, 0.88, 1.0)
+    assert white_pixels(card, 0.70, 0.80) > 10 * white_pixels(plain, 0.70, 0.80) + 300
+
+
+def band(frame, top: float, bottom: float) -> Image.Image:
+    image = Image.open(frame).convert("L")
+    width, height = image.size
+    return image.crop((0, int(height * top), width, int(height * bottom)))
+
+
+def white_pixels(frame, top: float, bottom: float) -> int:
+    return sum(band(frame, top, bottom).histogram()[241:])
+
+
+def brightness(frame, top: float, bottom: float) -> float:
+    return ImageStat.Stat(band(frame, top, bottom)).mean[0]
+
+
+def test_a_review_on_the_wrong_scale_is_sent_back_instead_of_passing_everything(
+    store, settings, brief, storyboard
+):
+    reviewer = ScriptedLLM(make_review(80), make_review(8))
+
+    job = Pipeline(store, MockProvider(size=SMALL), settings, reviewer).run(
+        store.create(brief, "mock", "kling3_0", storyboard)
+    )
+
+    assert job.state == JobState.FINALIZED
+    assert "scores run from 1 to 10" in reviewer.prompts[1]
+    assert job.attempts[0].creative.realism.score == 8
 
 
 def test_a_low_creative_score_regenerates_once_with_the_reviewers_notes_then_rejects(
     store, settings, brief, storyboard
 ):
     provider = MockProvider(size=SMALL)
-    reviewer = ScriptedLLM(make_review(4, "Keep the coat camel in every shot."), make_review(5))
+    reviewer = ScriptedLLM(
+        make_review(4, "Keep the coat camel in every shot."),
+        make_review(5, "Hold the first shot longer."),
+    )
 
     job = Pipeline(store, provider, settings, reviewer).run(
         store.create(brief, "mock", "kling3_0", storyboard)

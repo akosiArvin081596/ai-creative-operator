@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..config import Settings
 from ..errors import PermanentError
-from ..llm.base import LLM
+from ..llm.base import LLM, ask_checked
 from ..models import CreativeQA, Job
 
 DIMENSIONS = (
@@ -76,7 +76,9 @@ def extract_frames(video: Path, times: list[float], folder: Path) -> list[Path]:
     return frames
 
 
-def review(llm: LLM, video: Path, duration: float, job: Job, folder: Path) -> CreativeQA:
+def review(
+    llm: LLM, video: Path, duration: float, job: Job, folder: Path, settings: Settings
+) -> CreativeQA:
     times = frame_times(duration)
     frames = extract_frames(video, times, folder)
     board = job.storyboard
@@ -92,7 +94,30 @@ def review(llm: LLM, video: Path, duration: float, job: Job, folder: Path) -> Cr
         )
         + f"\n- end card: '{board.end_card.headline}' with the button '{board.end_card.cta}'"
     )
-    return llm.ask(CreativeQA, system=SYSTEM, prompt=prompt, images=frames)
+    return ask_checked(
+        llm,
+        CreativeQA,
+        system=SYSTEM,
+        prompt=prompt,
+        images=frames,
+        check=lambda qa: review_problems(qa, settings),
+    )
+
+
+def review_problems(qa: CreativeQA, settings: Settings) -> list[str]:
+    """Is the review itself usable? Scores on another scale would pass or fail everything."""
+    problems = [
+        f"the {dimension} score is {getattr(qa, dimension).score}; scores run from 1 to 10"
+        for dimension in DIMENSIONS
+        if not 1 <= getattr(qa, dimension).score <= 10
+    ]
+    if not problems and creative_problems(qa, settings) and not qa.prompt_changes.strip():
+        # Without them the next take would be the same prompt again, paid for a second time.
+        problems.append(
+            f"these scores fail the pass rule (each at least {settings.min_score}, mean at least "
+            f"{settings.min_mean_score:g}), so prompt_changes must say what to change"
+        )
+    return problems
 
 
 def creative_problems(qa: CreativeQA, settings: Settings) -> list[str]:

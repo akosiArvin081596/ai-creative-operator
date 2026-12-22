@@ -34,8 +34,8 @@ class VideoProvider(Protocol):
 
     name: str
 
-    def estimate_cost(self, request: GenerationRequest) -> float | None:
-        """Credits the request would cost, or None when the provider cannot say."""
+    def estimate_cost(self, request: GenerationRequest) -> float:
+        """Credits the request would cost. Raise if unknown: the ceiling needs a number."""
 
     def generate(self, request: GenerationRequest) -> str:
         """Submit the job and return the provider's job id without waiting for the video."""

@@ -1,6 +1,8 @@
 """How the Higgsfield adapter sorts CLI output into retry, stop, running or done."""
 
+import io
 import subprocess
+import urllib.request
 
 import pytest
 
@@ -40,6 +42,7 @@ def test_cli_failures_are_sorted_into_retry_or_stop(
     [
         ("completed", ProviderState.SUCCEEDED, False),
         ("queued", ProviderState.RUNNING, False),
+        ("in_progress", ProviderState.RUNNING, False),
         ("failed", ProviderState.FAILED, False),
         ("nsfw", ProviderState.FAILED, True),
     ],
@@ -52,21 +55,68 @@ def test_provider_statuses_map_to_pipeline_states(monkeypatch, status, state, pe
     assert (result.state, result.permanent) == (state, permanent)
 
 
-def test_a_submit_with_an_unknown_outcome_is_never_retried_blindly(monkeypatch):
+REQUEST = GenerationRequest(model="kling3_0", prompt="p", duration=12)
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "stderr"),
+    [
+        (None, "", ""),
+        (1, "", "Error: request timed out"),
+        (1, "", "Error: connection reset by peer"),
+        (1, "", "Error: 502 Bad Gateway"),
+        (0, "<html><body>504 Gateway Time-out</body></html>", ""),
+    ],
+    ids=["no answer in time", "cli timeout", "connection reset", "bad gateway", "html page"],
+)
+def test_a_submit_with_an_unknown_outcome_is_never_retried_blindly(
+    monkeypatch, returncode, stdout, stderr
+):
     """The same failures are retried for a status read, where repeating costs nothing."""
-    request = GenerationRequest(model="kling3_0", prompt="p", duration=12)
 
-    def timed_out(command, **kwargs):
-        raise subprocess.TimeoutExpired(command, 120)
+    def run(command, **kwargs):
+        if returncode is None:
+            raise subprocess.TimeoutExpired(command, 120)
+        return subprocess.CompletedProcess(command, returncode, stdout, stderr)
 
-    monkeypatch.setattr(subprocess, "run", timed_out)
+    monkeypatch.setattr(subprocess, "run", run)
+
     with pytest.raises(PermanentError) as caught:
-        HiggsfieldProvider().generate(request)
+        HiggsfieldProvider().generate(REQUEST)
     assert caught.value.kind == "submit_unconfirmed"
     with pytest.raises(TransientError):
         HiggsfieldProvider().get_status("job-1")
 
-    fake_cli(monkeypatch, stdout="<html><body>Verify you are human</body></html>")
-    with pytest.raises(PermanentError) as caught:
-        HiggsfieldProvider().generate(request)
-    assert caught.value.kind == "submit_unconfirmed"
+
+def test_a_submit_sends_the_models_settings_and_reads_back_the_job_id(monkeypatch):
+    sent = []
+
+    def run(command, **kwargs):
+        sent.append(command)
+        answer = '{"credits": 30}' if "cost" in command else '["job-1"]'
+        return subprocess.CompletedProcess(command, 0, answer, "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    provider = HiggsfieldProvider({"mode": "std"})
+
+    assert provider.estimate_cost(REQUEST) == 30.0
+    assert provider.generate(REQUEST) == "job-1"
+    assert sent[1] == [
+        "higgsfield", "generate", "create", "kling3_0",
+        "--prompt", "p", "--duration", "12", "--aspect_ratio", "9:16",
+        "--mode", "std", "--sound", "on", "--json",
+    ]  # fmt: skip
+
+
+def test_a_download_that_stops_early_is_retried_not_saved(monkeypatch, tmp_path):
+    class CutOff(io.BytesIO):
+        headers = {"Content-Length": "5000"}
+
+    fake_cli(monkeypatch, stdout='{"status": "completed", "result_url": "https://cdn.test/a.mp4"}')
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout: CutOff(b"x" * 1000))
+    dest = tmp_path / "take.mp4"
+
+    with pytest.raises(TransientError, match="1000 of 5000 bytes"):
+        HiggsfieldProvider().get_result("job-1", dest)
+
+    assert not dest.exists()

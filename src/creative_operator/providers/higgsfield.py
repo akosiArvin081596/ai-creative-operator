@@ -20,10 +20,12 @@ MODEL_PARAMS = {
 }
 REFUSED = {"nsfw", "ip_detected"}
 FAILED = {"failed", "canceled", "cancelled"} | REFUSED
-# Only these are retried. An error we do not recognise stops the job, because a blind retry of
-# a submit can pay twice. A timeout is retried for reads only: a submit may have gone through.
-TIMEOUT_SIGNS = ("timed out", "timeout")
-TRANSIENT_SIGNS = ("connection", "temporar", "<html", "captcha", "502", "503")
+# Failures whose outcome is unknown: the call may or may not have reached the API. A read is
+# simply repeated. A submit is never repeated, because the first one may already be paid for.
+UNCLEAR_SIGNS = (
+    "timed out", "timeout", "connection", "temporar", "<html", "captcha", "gateway",
+    "502", "503", "504",
+)  # fmt: skip
 SIGN_IN_SIGNS = ("session expired", "not authenticated")
 CREDIT_SIGNS = ("insufficient", "not enough credits")
 
@@ -41,7 +43,7 @@ class HiggsfieldProvider:
         self.binary = binary
         self.timeout = timeout
 
-    def estimate_cost(self, request: GenerationRequest) -> float | None:
+    def estimate_cost(self, request: GenerationRequest) -> float:
         data = self._cli("generate", "cost", *self._args(request))
         try:
             return float(data["credits"])
@@ -81,8 +83,14 @@ class HiggsfieldProvider:
                 part.open("wb") as out,
             ):
                 shutil.copyfileobj(response, out)
+                expected = response.headers.get("Content-Length")
         except (urllib.error.URLError, OSError) as exc:
             raise TransientError(f"downloading the video failed: {exc}") from exc
+        # A connection that drops mid-body ends the copy without an error. A short file would
+        # fail QA and buy a new take while the finished one is still at the provider.
+        written = part.stat().st_size
+        if expected is not None and written != int(expected):
+            raise TransientError(f"the download stopped at {written} of {expected} bytes")
         part.replace(dest)
         return dest
 
@@ -127,10 +135,8 @@ class HiggsfieldProvider:
                 )
             if any(sign in lowered for sign in CREDIT_SIGNS):
                 raise PermanentError(f"Higgsfield is out of credits: {output}", kind="credits")
-            if any(sign in lowered for sign in TIMEOUT_SIGNS):
-                raise self._unclear(output, submit)
-            if any(sign in lowered for sign in TRANSIENT_SIGNS):
-                raise TransientError(f"Higgsfield call failed: {output}")
+            if any(sign in lowered for sign in UNCLEAR_SIGNS):
+                raise self._unclear(f"failed: {output}", submit)
             raise PermanentError(f"Higgsfield rejected the call: {output}", kind="provider_request")
         try:
             return json.loads(result.stdout)
@@ -144,8 +150,7 @@ class HiggsfieldProvider:
         if not submit:
             return TransientError(f"the Higgsfield call {reason}")
         return PermanentError(
-            f"the submit call {reason}, so the provider may or may not have accepted it. "
-            "Check `higgsfield generate list` before resuming, to avoid paying twice",
+            f"the Higgsfield submit {reason} (`higgsfield generate list` shows what it holds)",
             kind="submit_unconfirmed",
         )
 

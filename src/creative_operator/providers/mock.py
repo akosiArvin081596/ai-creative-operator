@@ -41,7 +41,6 @@ class MockProvider:
         *,
         outcomes: list[str] | None = None,
         submit_failures: int = 0,
-        polls_until_done: int = 1,
         never_finishes: bool = False,
         cost: float = 0.0,
         size: tuple[int, int] = (720, 1280),
@@ -49,15 +48,13 @@ class MockProvider:
         self.cost = cost
         self.outcomes = list(outcomes or [])
         self.submit_failures = submit_failures
-        self.polls_until_done = polls_until_done
         self.never_finishes = never_finishes
         self.size = size
         self.generate_calls = 0
         self._requests: dict[str, GenerationRequest] = {}
         self._outcome: dict[str, str] = {}
-        self._polls: dict[str, int] = {}
 
-    def estimate_cost(self, request: GenerationRequest) -> float | None:
+    def estimate_cost(self, request: GenerationRequest) -> float:
         return self.cost
 
     def generate(self, request: GenerationRequest) -> str:
@@ -71,9 +68,6 @@ class MockProvider:
 
     def get_status(self, job_id: str) -> ProviderStatus:
         if self.never_finishes:
-            return ProviderStatus(state=ProviderState.RUNNING, detail="in_progress")
-        self._polls[job_id] = self._polls.get(job_id, 0) + 1
-        if self._polls[job_id] < self.polls_until_done:
             return ProviderStatus(state=ProviderState.RUNNING, detail="in_progress")
         # A job id from an earlier process is unknown here; treat it as finished meanwhile.
         outcome = self._outcome.get(job_id, "completed")
