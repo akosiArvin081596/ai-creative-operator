@@ -1,0 +1,232 @@
+"""The job state machine. Each step is saved before the next begins, so a run can stop anywhere
+and `run()` picks it up again from job.json."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from typing import Protocol, TypeVar
+
+from .config import Settings
+from .errors import PermanentError, PipelineError, PollTimeout, with_retries
+from .models import Attempt, Brief, Event, Job, JobError, JobState, Storyboard, Strategy, now
+from .providers.base import GenerationRequest, ProviderState, ProviderStatus, VideoProvider
+from .qa.technical import check_video
+from .stages.prompt_builder import build_prompt
+from .stages.storyboard import storyboard_problems
+from .store import JobStore
+
+T = TypeVar("T")
+
+
+class Planner(Protocol):
+    def plan_strategy(self, brief: Brief) -> Strategy: ...
+
+    def plan_storyboard(self, brief: Brief, strategy: Strategy) -> Storyboard: ...
+
+
+class Pipeline:
+    def __init__(
+        self,
+        store: JobStore,
+        provider: VideoProvider,
+        settings: Settings,
+        planner: Planner | None = None,
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        self.store = store
+        self.provider = provider
+        self.settings = settings
+        self.planner = planner
+        self.sleep = sleep
+        self.clock = clock
+
+    def run(self, job: Job) -> Job:
+        """Advance the job as far as it will go. Safe to call again after a crash or a failure."""
+        if job.state in (JobState.FINALIZED, JobState.REJECTED):
+            return job
+        try:
+            if job.state == JobState.FAILED:
+                stage = job.error.stage if job.error else JobState.PLANNING
+                job.error = None
+                self._move(job, stage, "resumed")
+            if job.state == JobState.CREATED:
+                self._move(job, JobState.PLANNING, "planning started")
+            if job.state == JobState.PLANNING:
+                self._plan(job)
+            while job.state in (JobState.GENERATING, JobState.EVALUATING):
+                if job.state == JobState.GENERATING:
+                    self._generate(job)
+                else:
+                    self._evaluate(job)
+        except PipelineError as exc:
+            job.error = JobError(
+                stage=job.state, kind=exc.kind, message=str(exc), retryable=exc.retryable
+            )
+            self._move(job, JobState.FAILED, f"{exc.kind}: {exc}")
+        return job
+
+    def _plan(self, job: Job) -> None:
+        if job.storyboard is None:
+            if self.planner is None:
+                raise PermanentError(
+                    "this job has no storyboard and no planner is configured; pass --storyboard",
+                    kind="configuration",
+                )
+            if job.strategy is None:
+                job.strategy = self.planner.plan_strategy(job.brief)
+                self._note(job, f"strategy ready, selected: {job.strategy.selection.selected}")
+            job.storyboard = self.planner.plan_storyboard(job.brief, job.strategy)
+        problems = storyboard_problems(job.storyboard, job.brief)
+        if problems:
+            raise PermanentError(
+                "the storyboard is not usable: " + "; ".join(problems), kind="invalid_storyboard"
+            )
+        board = job.storyboard
+        self._move(
+            job,
+            JobState.GENERATING,
+            f"storyboard ready: {len(board.scenes)} scenes, {board.total_seconds}s",
+        )
+
+    def _generate(self, job: Job) -> None:
+        attempt = self._open_attempt(job)
+        if attempt.provider_job_id is None:
+            request = self._request(job, attempt)
+            attempt.provider_job_id = self._retry(lambda: self.provider.generate(request))
+            attempt.provider_status = "submitted"
+            # Saved before the first poll: from here a crash resumes this job, it never pays twice.
+            self.store.save(job)
+
+        status = self._wait(job, attempt)
+        if status.state == ProviderState.FAILED:
+            attempt.error = f"the provider job ended as '{status.detail}'"
+            attempt.passed = False
+            attempt.finished_at = now()
+            self.store.save(job)
+            if status.permanent:
+                raise PermanentError(
+                    f"the provider refused the prompt ({status.detail}); the same prompt would be "
+                    "refused again. Edit the storyboard in job.json, then resume",
+                    kind="content_policy",
+                )
+            if attempt.number >= self.settings.max_attempts:
+                raise PermanentError(
+                    f"generation failed on all {attempt.number} attempts; "
+                    f"last provider status: {status.detail}",
+                    kind="provider_failed",
+                )
+            self._note(job, f"attempt {attempt.number} failed at the provider; trying again")
+            return
+
+        job_id = attempt.provider_job_id
+        dest = self.store.job_dir(job.id) / f"attempt-{attempt.number}-raw.mp4"
+        self._retry(lambda: self.provider.get_result(job_id, dest))
+        attempt.raw_video = dest.name
+        self._move(job, JobState.EVALUATING, f"attempt {attempt.number} downloaded")
+
+    def _open_attempt(self, job: Job) -> Attempt:
+        """Return the attempt still in flight, or start the next one if the budget allows it."""
+        last = job.attempts[-1] if job.attempts else None
+        if last and last.passed is None and last.error is None:
+            return last
+        number = len(job.attempts) + 1
+        if number > self.settings.max_attempts:
+            raise PermanentError(
+                f"all {self.settings.max_attempts} attempts are used (ACO_MAX_ATTEMPTS)",
+                kind="attempts_exhausted",
+            )
+        assert job.storyboard is not None
+        attempt = Attempt(
+            number=number,
+            model=job.video_model,
+            prompt=build_prompt(job.storyboard, job.brief.aspect_ratio),
+            duration=job.storyboard.total_seconds,
+        )
+        request = self._request(job, attempt)
+        attempt.estimated_credits = self._retry(lambda: self.provider.estimate_cost(request))
+        used = sum(a.estimated_credits or 0 for a in job.attempts if a.provider_job_id)
+        cost = attempt.estimated_credits
+        if cost is not None and used + cost > self.settings.max_credits:
+            raise PermanentError(
+                f"attempt {number} is estimated at {cost:g} credits; with {used:g} already used "
+                f"that passes the ceiling of {self.settings.max_credits:g} (ACO_MAX_CREDITS)",
+                kind="budget",
+            )
+        job.attempts.append(attempt)
+        self.store.save(job)
+        return attempt
+
+    def _wait(self, job: Job, attempt: Attempt) -> ProviderStatus:
+        job_id = attempt.provider_job_id
+        assert job_id is not None
+        deadline = self.clock() + self.settings.poll_timeout
+        while True:
+            status = self._retry(lambda: self.provider.get_status(job_id))
+            if status.detail != attempt.provider_status:
+                attempt.provider_status = status.detail
+                self.store.save(job)
+            if status.state != ProviderState.RUNNING:
+                return status
+            if self.clock() >= deadline:
+                raise PollTimeout(
+                    f"provider job {job_id} was still running after "
+                    f"{self.settings.poll_timeout:g}s. It may yet finish: run "
+                    f"`aco resume {job.id}` to keep waiting without paying again"
+                )
+            self.sleep(self.settings.poll_interval)
+
+    def _evaluate(self, job: Job) -> None:
+        attempt = job.attempts[-1]
+        width, height = (int(part) for part in job.brief.aspect_ratio.split(":"))
+        attempt.technical = check_video(
+            self.store.job_dir(job.id) / (attempt.raw_video or ""),
+            min_seconds=job.brief.min_seconds,
+            max_seconds=job.brief.max_seconds,
+            min_width=self.settings.min_width,
+            min_height=self.settings.min_height,
+            aspect=(width, height),
+        )
+        attempt.passed = attempt.technical.valid
+        attempt.finished_at = now()
+        if attempt.passed:
+            job.final_video = attempt.raw_video
+            self._move(job, JobState.FINALIZED, f"attempt {attempt.number} passed QA")
+            return
+        reasons = "; ".join(attempt.technical.problems)
+        if attempt.number < self.settings.max_attempts:
+            self._move(
+                job,
+                JobState.GENERATING,
+                f"attempt {attempt.number} failed QA ({reasons}); retrying",
+            )
+        else:
+            # The asset stays on the job so a person can look at what was rejected.
+            job.final_video = attempt.raw_video
+            self._move(job, JobState.REJECTED, f"attempt {attempt.number} failed QA ({reasons})")
+
+    def _request(self, job: Job, attempt: Attempt) -> GenerationRequest:
+        return GenerationRequest(
+            model=attempt.model,
+            prompt=attempt.prompt,
+            duration=attempt.duration,
+            aspect_ratio=job.brief.aspect_ratio,
+        )
+
+    def _retry(self, call: Callable[[], T]) -> T:
+        return with_retries(
+            call,
+            attempts=self.settings.retry_attempts,
+            base_delay=self.settings.retry_base_delay,
+            sleep=self.sleep,
+        )
+
+    def _move(self, job: Job, state: JobState, message: str) -> None:
+        job.state = state
+        self._note(job, message)
+
+    def _note(self, job: Job, message: str) -> None:
+        job.events.append(Event(state=job.state, message=message))
+        self.store.save(job)
