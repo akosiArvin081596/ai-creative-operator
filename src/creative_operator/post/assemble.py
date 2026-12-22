@@ -7,6 +7,7 @@ the video, because lettering produced by a video model is unreliable.
 from __future__ import annotations
 
 import subprocess
+from itertools import combinations, pairwise
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -40,13 +41,27 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: float) -> list[str]:
+    """Filling each line in turn decides how many lines are needed. The breaks are then moved
+    to make the lines as even as possible, so one word is never left alone on the last line."""
+    words = text.split()
     lines: list[str] = []
-    for word in text.split():
+    for word in words:
         candidate = f"{lines[-1]} {word}" if lines else word
         if lines and draw.textlength(candidate, font=font) <= max_width:
             lines[-1] = candidate
         else:
             lines.append(word)
+    if len(lines) < 2:
+        return lines
+
+    def widest(candidate: list[str]) -> float:
+        return max(draw.textlength(line, font=font) for line in candidate)
+
+    for breaks in combinations(range(1, len(words)), len(lines) - 1):
+        edges = (0, *breaks, len(words))
+        candidate = [" ".join(words[a:b]) for a, b in pairwise(edges)]
+        if widest(candidate) < widest(lines):
+            lines = candidate
     return lines
 
 
@@ -71,20 +86,23 @@ def _text(image: Image.Image, text: str, center_y: float, size: int, fill=WHITE)
 
 
 def caption_image(text: str, size: tuple[int, int], *, hook: bool) -> Image.Image:
-    """Captions stay inside the middle of the frame, clear of the apps' own buttons and labels."""
+    """Captions sit two thirds of the way down: under a face framed in the upper half, and above
+    the part of the screen the apps cover with their own buttons and labels."""
     width, height = size
     image = Image.new("RGBA", size, (0, 0, 0, 0))
-    _text(image, text, height * (0.27 if hook else 0.70), int(height * (0.05 if hook else 0.04)))
+    _text(image, text, height * 0.68, int(height * (0.05 if hook else 0.04)))
     return image
 
 
 def end_card_image(brand: str, headline: str, cta: str, size: tuple[int, int]) -> Image.Image:
     width, height = size
     image = Image.new("RGBA", size, (0, 0, 0, 0))
-    # A scrim that darkens toward the bottom gives the type contrast without hiding the shot.
+    # The scrim is at full strength before the first line of type, so whatever the shot holds
+    # there never competes with the words. It starts below the upper 40% of the frame, which is
+    # where the storyboard keeps the face in the closing shot.
     scrim = Image.new("L", (1, height), 0)
     for y in range(height):
-        scrim.putpixel((0, y), int(215 * min(1.0, max(0.0, (y / height - 0.30) / 0.45))))
+        scrim.putpixel((0, y), int(228 * min(1.0, max(0.0, (y / height - 0.40) / 0.15))))
     image.paste((8, 12, 22, 255), (0, 0, width, height), scrim.resize(size))
 
     _text(image, " ".join(brand.upper()), height * 0.575, int(height * 0.019))

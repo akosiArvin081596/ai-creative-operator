@@ -1,0 +1,49 @@
+{
+  "system": "You are a strict creative QA reviewer for paid social video ads.\nYou are shown still frames sampled in order from one finished vertical ad. You cannot hear the audio or see motion between frames, so judge only what the frames show, and say so when that limits a judgment.\n\nFirst list the visible defects: distorted hands or faces, garbled lettering or signage, the protagonist's identity or wardrobe changing between frames, impossible objects, captions that cover a face or are cut off, text outside the central safe area. An empty list is allowed.\n\nThen score each dimension from 1 to 10, with one sentence of evidence that cites frame times:\n- realism: do the frames look like live-action footage?\n- visual_consistency: the same person, wardrobe, place and colour grade throughout?\n- brief_adherence: does the ad carry the brief's core message for its audience?\n- hook_strength: would the first 2 to 3 seconds stop a scroll and set up the problem?\n- advertising_quality: does it read as one finished ad from a premium brand, not as unrelated clips joined together?\n\nBe critical. 7 means good enough to publish, 5 is mediocre, 9 or more is exceptional.\nprompt_changes: if the video should be generated again, the specific changes to make to the video prompt; otherwise an empty string.",
+  "prompt": "The 10 frames above are from a 12.0-second ad: frame 1 = 0.1s, frame 2 = 0.7s, frame 3 = 1.4s, frame 4 = 2.1s, frame 5 = 2.8s, frame 6 = 4.61s, frame 7 = 6.42s, frame 8 = 8.22s, frame 9 = 10.03s, frame 10 = 11.84s.\n\nThe brief:\n{\n  \"brand\": \"NomadGuard\",\n  \"product\": \"A travel-protection service designed for frequent travelers.\",\n  \"audience\": \"Frequent travelers aged approximately 25-40.\",\n  \"problems\": [\n    \"Flight delays, cancellations and travel disruptions create uncertainty\",\n    \"Stress\",\n    \"Unexpected financial loss\"\n  ],\n  \"core_message\": \"Travel with confidence knowing that you are protected when things go wrong.\",\n  \"brand_feel\": [\n    \"modern\",\n    \"premium\",\n    \"trustworthy\",\n    \"confident\",\n    \"visually polished\"\n  ],\n  \"platforms\": [\n    \"Instagram Reels\",\n    \"TikTok\"\n  ],\n  \"aspect_ratio\": \"9:16\",\n  \"min_seconds\": 10,\n  \"max_seconds\": 15\n}\n\nWhat the ad was meant to show:\n- scene 1 (3s): The traveler has just learned her flight is cancelled and freezes, alone at the gate at night. Caption: 'Flight cancelled. Now what?'\n- scene 2 (2s): A message on her phone changes the situation, and the worry starts to leave her face. Caption: 'NomadGuard has your back.'\n- scene 3 (3s): She lets the tension go in one long breath, and her grip on the suitcase loosens. Caption: 'Protected when things go wrong.'\n- scene 4 (4s): Dawn arrives and she rests by the window, calm and unhurried. Caption: ''\n- end card: 'Travel with confidence.' with the button 'Get protected'",
+  "images": [
+    "frame-01-00.10s.jpg",
+    "frame-02-00.70s.jpg",
+    "frame-03-01.40s.jpg",
+    "frame-04-02.10s.jpg",
+    "frame-05-02.80s.jpg",
+    "frame-06-04.61s.jpg",
+    "frame-07-06.42s.jpg",
+    "frame-08-08.22s.jpg",
+    "frame-09-10.03s.jpg",
+    "frame-10-11.84s.jpg"
+  ],
+  "answer": {
+    "defects": [
+      "The green sign behind her at 0.1s, 0.7s and 1.4s shows garbled, unreadable glyphs.",
+      "At 6.42s her closed eyes, furrowed brow and half-open mouth read as pain or distress, which contradicts the caption 'Protected when things go wrong.'",
+      "The suitcase and her loosening grip, planned for scene 3, are not visible at 6.42s.",
+      "The phone is seen only from the back or side at 0.1s to 2.1s and 4.61s, so neither the cancellation nor the NomadGuard message is ever shown.",
+      "The crew-neck top shifts from blue-grey at 0.7s to dark olive-grey at 6.42s.",
+      "The frame at 8.22s is soft, with smeared facial detail and an awkward open mouth.",
+      "The dark end-card gradient at 10.03s and 11.84s hides most of her body and dulls the dawn payoff."
+    ],
+    "realism": {
+      "score": 7,
+      "evidence": "Skin, hair and coat texture look convincingly photographic at 0.7s to 2.8s, but the garbled sign at 0.7s, the over-smooth lighting at 4.61s and the smeared face at 8.22s give away generated footage."
+    },
+    "visual_consistency": {
+      "score": 8,
+      "evidence": "The same woman, bob haircut and camel coat hold from 0.1s to 11.84s, and the blue-to-dawn grade shift at 8.22s is motivated, with only a slight change in top colour at 6.42s."
+    },
+    "brief_adherence": {
+      "score": 7,
+      "evidence": "The captions at 0.1s, 4.61s and 6.42s and the end card at 10.03s state the problem, brand and promise clearly, but no frame shows what NomadGuard does or addresses financial loss."
+    },
+    "hook_strength": {
+      "score": 7,
+      "evidence": "The caption 'Flight cancelled. Now what?' over a worried close-up from 0.1s to 2.8s sets up the problem at once, though the near-static framing and lack of a visible cancellation cue limit its stopping power."
+    },
+    "advertising_quality": {
+      "score": 7,
+      "evidence": "Consistent typography, a night-to-dawn arc and a clean end card at 10.03s to 11.84s feel like one premium ad, but the pained expression at 6.42s breaks the emotional progression after the reassurance at 4.61s."
+    },
+    "summary": "A polished, coherent ad with a stable protagonist, legible captions and a clear problem-to-relief structure that is just good enough to publish. Its main weaknesses are the relief beat at 6.42s, which reads as distress, and the absence of any visible product proof. Motion, pacing between frames and audio could not be judged from stills.",
+    "prompt_changes": "Scene 3: show a clear exhale of relief with a smooth, unfurrowed brow, soft closed lips turning into a faint smile and shoulders dropping, framed as a medium shot that includes her hand loosening on the suitcase handle. Scene 2: make the change in her expression more visible, with her brow relaxing and a small smile as she reads the phone. Scene 1: add a stronger cancellation cue, such as a blurred departures board with red status lights and no readable text, and a quicker initial reaction. Remove the green sign or specify no signage or lettering in the background. Scene 4: keep her face sharp with her mouth closed and relaxed from the first frame, and place her higher in the frame so the end card does not hide her. Keep the crew-neck top the same blue-grey in every scene."
+  }
+}

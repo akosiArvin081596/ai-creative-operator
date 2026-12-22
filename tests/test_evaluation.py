@@ -52,9 +52,11 @@ def test_a_good_take_is_finished_to_the_delivery_format_and_reviewed_on_ten_fram
     frames = reviewer.images[0]
     assert len(frames) == 10
     hook, plain, card = frames[1], frames[6], frames[9]
-    assert white_pixels(hook, 0.20, 0.34) > 10 * white_pixels(plain, 0.20, 0.34) + 300
+    assert white_pixels(hook, 0.61, 0.75) > 10 * white_pixels(plain, 0.61, 0.75) + 300
     assert brightness(card, 0.88, 1.0) < 0.4 * brightness(plain, 0.88, 1.0)
     assert white_pixels(card, 0.70, 0.80) > 10 * white_pixels(plain, 0.70, 0.80) + 300
+    # The end card must not darken the part of the frame that holds the closing face.
+    assert brightness(card, 0.30, 0.40) > 0.85 * brightness(plain, 0.30, 0.40)
 
 
 def band(frame, top: float, bottom: float) -> Image.Image:

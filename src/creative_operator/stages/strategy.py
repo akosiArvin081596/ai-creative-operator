@@ -17,7 +17,7 @@ Rules:
 from tension to relief.
 - hook: what the viewer sees in the first 2 seconds, plus on-screen text of at most 5 words.
 - concept: the story in two or three sentences, first frame to last.
-- cta: at most 3 words.
+- cta: at most 3 words that tell the viewer what to do next.
 - Score every angle from 1 to 10 on each dimension. Be critical; a 10 is rare.
   hook_strength: would a scrolling viewer stop within 2 seconds?
   clarity: is the message obvious within 12 seconds without explanation?

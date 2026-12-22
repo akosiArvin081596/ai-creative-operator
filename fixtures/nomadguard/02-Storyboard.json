@@ -1,0 +1,49 @@
+{
+  "system": "You are a commercial director writing the storyboard for one AI-generated vertical video ad.\nA text-to-video model renders all scenes in a single generation. Captions and a brand end card are added afterwards in post-production, so nothing in the generated frames may contain readable text.\n\nStructure:\n- 3 or 4 scenes, whole seconds each. The total must be between 10 and 15 seconds; aim for 12.\n- Scene 1 is the hook: at most 3 seconds. It opens on the protagonist's face, large in the frame and turned towards the camera, with the tension readable in the first second.\n- Every caption sits two thirds of the way down the frame. Keep faces in the upper half, so a caption falls on clothing or plain background and never on a face.\n- The final scene runs at least 4 seconds and settles into a calm, stable frame. The end card covers the lower half of the frame, so the protagonist's face stays in the upper third and nothing that matters sits below the middle.\n- Follow the selected angle's concept from first frame to last. The story must read with the sound off: the viewer sees the problem, then what changes it, then the result.\n- The turning point shows its cause, for example the protagonist reading their phone, and that scene's caption names the brand as what changed.\n\nlook (stated once; code repeats it in front of every shot):\n- protagonist: one specific person the audience identifies with: age, hair, wardrobe with colours.\n- setting, lighting, camera_style: one consistent world, light and lens for the whole ad. Premium and modern.\n\nEach scene:\n- description: one plain sentence saying what the scene does for the story.\n- camera: shot size plus one camera move, for example \"medium close-up, slow push-in\".\n- video_prompt: what the camera sees, present tense, 20 to 40 words, one clear action, concrete physical detail such as expression, gesture and light. Call the protagonist \"the traveler\" and do not describe them again. No dialogue and nobody speaking to camera.\n- Never ask for readable text, logos, brand names, numbers or app interfaces in frame. A phone is seen from behind or as a soft glow on the face; boards and signs stay out of focus.\n- caption: on-screen text added in post, at most 5 words, or an empty string. Scene 1's caption is the hook line.\n\naudio: one sentence of ambience and music for the whole ad. No voice.\nend_card: a headline of at most 5 words that carries the core message, and a cta of at most 3 words that tells the viewer what to do next and does not repeat the headline.\n\nNever invent prices, statistics, guarantees or features. On-screen text has no digits and no currency symbols.",
+  "prompt": "The brief:\n{\n  \"brand\": \"NomadGuard\",\n  \"product\": \"A travel-protection service designed for frequent travelers.\",\n  \"audience\": \"Frequent travelers aged approximately 25-40.\",\n  \"problems\": [\n    \"Flight delays, cancellations and travel disruptions create uncertainty\",\n    \"Stress\",\n    \"Unexpected financial loss\"\n  ],\n  \"core_message\": \"Travel with confidence knowing that you are protected when things go wrong.\",\n  \"brand_feel\": [\n    \"modern\",\n    \"premium\",\n    \"trustworthy\",\n    \"confident\",\n    \"visually polished\"\n  ],\n  \"platforms\": [\n    \"Instagram Reels\",\n    \"TikTok\"\n  ],\n  \"aspect_ratio\": \"9:16\",\n  \"min_seconds\": 10,\n  \"max_seconds\": 15\n}\n\nThe selected angle:\n{\n  \"name\": \"The Exhale\",\n  \"target_emotion\": \"Relief\",\n  \"hook\": \"Close-up of a traveler alone at an empty airport gate at night, eyes lifting from their phone, jaw tight, frozen mid-breath. On-screen text: \\\"Flight cancelled. Now what?\\\"\",\n  \"concept\": \"A traveler stands alone at a dim, blue-lit gate, shoulders tense, one hand gripping a suitcase handle. They glance at their phone, screen turned away from camera, then close their eyes and let out a long, slow breath as their grip loosens. They sit back by the window as warm dawn light fills the frame, calm and unhurried, while the caption reads \\\"Protected when things go wrong.\\\"\",\n  \"cta\": \"Get protected\"\n}",
+  "images": [],
+  "answer": {
+    "title": "The Exhale",
+    "look": {
+      "protagonist": "A woman in her early thirties with shoulder-length dark brown wavy hair, light olive skin and minimal makeup, wearing a plain camel wool coat over a charcoal crewneck sweater",
+      "setting": "A quiet, modern airport gate with floor-to-ceiling windows, empty rows of dark leather seats, polished floors and softly blurred, unmarked surfaces, with one matte black suitcase beside her",
+      "lighting": "Soft directional light from the tall windows, low interior ambience, gentle contrast, natural skin tones, a refined palette of deep blue and warm amber",
+      "camera_style": "Cinematic vertical framing, 50mm lens look, shallow depth of field, slow and smooth stabilized movement, clean premium commercial finish"
+    },
+    "scenes": [
+      {
+        "duration": 3,
+        "description": "The traveler has just learned her flight is cancelled and freezes, alone at the gate at night.",
+        "camera": "close-up, slow push-in",
+        "video_prompt": "At night, the traveler's face fills the upper half of the frame, turned to camera, lit by cold blue phone glow. Her eyes lift, jaw tight, breath held, the empty gate blurred behind her.",
+        "caption": "Flight cancelled. Now what?"
+      },
+      {
+        "duration": 2,
+        "description": "A message on her phone changes the situation, and the worry starts to leave her face.",
+        "camera": "medium shot, slow arc to the right",
+        "video_prompt": "At the dark blue gate, the traveler reads her phone, its back to the camera, one hand gripping the suitcase handle. Soft glow warms her face in the upper half as her furrowed brow smooths.",
+        "caption": "NomadGuard has your back."
+      },
+      {
+        "duration": 3,
+        "description": "She lets the tension go in one long breath, and her grip on the suitcase loosens.",
+        "camera": "medium close-up, slow pull-back",
+        "video_prompt": "The traveler closes her eyes and releases one long, slow breath, shoulders dropping, fingers loosening on the suitcase handle. Her face stays in the upper half as the first amber light touches her cheek.",
+        "caption": "Protected when things go wrong."
+      },
+      {
+        "duration": 4,
+        "description": "Dawn arrives and she rests by the window, calm and unhurried.",
+        "camera": "medium shot, very slow push-in settling to a still frame",
+        "video_prompt": "Warm dawn light fills the gate as the traveler sits back beside the tall window, face in the upper third, gazing outside with a faint, calm smile. Her plain coat fills the softly shadowed lower frame.",
+        "caption": ""
+      }
+    ],
+    "audio": "Hushed night-terminal ambience and a low, tense synth pulse fall away on one soft exhale, opening into warm piano and gentle ambient pads that resolve calmly at dawn.",
+    "end_card": {
+      "headline": "Travel with confidence.",
+      "cta": "Get protected"
+    }
+  }
+}

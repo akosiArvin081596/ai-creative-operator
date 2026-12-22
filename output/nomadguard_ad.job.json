@@ -1,0 +1,305 @@
+{
+  "id": "20261222-204629-ea0d",
+  "state": "FINALIZED",
+  "brief": {
+    "brand": "NomadGuard",
+    "product": "A travel-protection service designed for frequent travelers.",
+    "audience": "Frequent travelers aged approximately 25-40.",
+    "problems": [
+      "Flight delays, cancellations and travel disruptions create uncertainty",
+      "Stress",
+      "Unexpected financial loss"
+    ],
+    "core_message": "Travel with confidence knowing that you are protected when things go wrong.",
+    "brand_feel": [
+      "modern",
+      "premium",
+      "trustworthy",
+      "confident",
+      "visually polished"
+    ],
+    "platforms": [
+      "Instagram Reels",
+      "TikTok"
+    ],
+    "aspect_ratio": "9:16",
+    "min_seconds": 10,
+    "max_seconds": 15
+  },
+  "provider": "higgsfield",
+  "video_model": "kling3_0",
+  "video_params": {},
+  "llm": "claude",
+  "strategy": {
+    "angles": [
+      {
+        "name": "The Exhale",
+        "target_emotion": "Relief",
+        "hook": "Close-up of a traveler alone at an empty airport gate at night, eyes lifting from their phone, jaw tight, frozen mid-breath. On-screen text: \"Flight cancelled. Now what?\"",
+        "concept": "A traveler stands alone at a dim, blue-lit gate, shoulders tense, one hand gripping a suitcase handle. They glance at their phone, screen turned away from camera, then close their eyes and let out a long, slow breath as their grip loosens. They sit back by the window as warm dawn light fills the frame, calm and unhurried, while the caption reads \"Protected when things go wrong.\"",
+        "cta": "Get protected"
+      },
+      {
+        "name": "Walk Into the Storm",
+        "target_emotion": "Confidence",
+        "hook": "A traveler seen from behind, stopped at glass terminal doors as heavy rain hammers the dark street outside. On-screen text: \"Plans just fell apart.\"",
+        "concept": "A traveler hesitates at the doors, head lowered, watching the storm that has disrupted their trip. They straighten up, lift their chin, take hold of their suitcase and step out under the canopy at a steady pace. The rain thins and golden light breaks across the wet pavement as they give a small, assured smile, with the caption \"Travel with confidence.\"",
+        "cta": "Explore NomadGuard"
+      },
+      {
+        "name": "The Half-Packed Bag",
+        "target_emotion": "Fear of loss",
+        "hook": "A traveler sits motionless on the edge of a bed beside a half-packed suitcase, a folded shirt slipping from their hands. On-screen text: \"What could this cost you?\"",
+        "concept": "In a grey, quiet bedroom, a traveler stares at an open suitcase, weighed down by the thought of losing money on a disrupted trip. They pause, place one hand on the case and visibly settle as soft morning sun spreads across the room. They fold the last shirt, close the lid and stand up ready to go, with the caption \"Go knowing you're protected.\"",
+        "cta": "Protect your trip"
+      }
+    ],
+    "selection": {
+      "selected": "The Exhale",
+      "why_selected": "It has the highest total score, 34 out of 40, against 29 for Walk Into the Storm and 28 for The Half-Packed Bag. It shows the brief's core problem and promise in one simple moment: a flight is cancelled, and the traveler goes from tense to calm. It also needs only one person, one location and small movements, so it is the most likely to render cleanly and look premium.",
+      "audience_insight": "For people who fly often, disruption is a familiar risk rather than a remote one. The hard part is the uncertainty right after the bad news, when they are alone and unsure what happens next. This angle speaks to that moment and offers reassurance instead of adding more alarm.",
+      "why_it_may_perform": "The opening pairs a tense face with a question frequent travelers will recognise, which gives them a reason to keep watching. The shift from cold blue to warm dawn light makes the change clear with the sound off. The main risk is that airport scenes are common in travel ads, so the close-up and the caption need to land immediately.",
+      "scores": [
+        {
+          "name": "The Exhale",
+          "hook_strength": 7,
+          "clarity": 9,
+          "brand_fit": 9,
+          "producibility": 9,
+          "note": "Instantly relatable and easy to follow without sound. The airport setting is familiar, so the hook depends on a strong facial expression. Keep the phone screen and any departure boards out of view."
+        },
+        {
+          "name": "Walk Into the Storm",
+          "hook_strength": 8,
+          "clarity": 7,
+          "brand_fit": 8,
+          "producibility": 6,
+          "note": "The most cinematic opening, but the storm could read as a weather story rather than travel protection. Rain, glass reflections and the change in light within one scene raise the rendering risk."
+        },
+        {
+          "name": "The Half-Packed Bag",
+          "hook_strength": 6,
+          "clarity": 6,
+          "brand_fit": 8,
+          "producibility": 8,
+          "note": "A plain setting with one person, but financial worry is hard to show visually and relies on the caption. The opening is quiet for a fast feed, and folding fabric may show small rendering errors."
+        }
+      ]
+    }
+  },
+  "storyboard": {
+    "title": "The Exhale",
+    "look": {
+      "protagonist": "A woman in her early thirties with shoulder-length dark brown wavy hair, light olive skin and minimal makeup, wearing a plain camel wool coat over a charcoal crewneck sweater",
+      "setting": "A quiet, modern airport gate with floor-to-ceiling windows, empty rows of dark leather seats, polished floors and softly blurred, unmarked surfaces, with one matte black suitcase beside her",
+      "lighting": "Soft directional light from the tall windows, low interior ambience, gentle contrast, natural skin tones, a refined palette of deep blue and warm amber",
+      "camera_style": "Cinematic vertical framing, 50mm lens look, shallow depth of field, slow and smooth stabilized movement, clean premium commercial finish"
+    },
+    "scenes": [
+      {
+        "duration": 3,
+        "description": "The traveler has just learned her flight is cancelled and freezes, alone at the gate at night.",
+        "camera": "close-up, slow push-in",
+        "video_prompt": "At night, the traveler's face fills the upper half of the frame, turned to camera, lit by cold blue phone glow. Her eyes lift, jaw tight, breath held, the empty gate blurred behind her.",
+        "caption": "Flight cancelled. Now what?"
+      },
+      {
+        "duration": 2,
+        "description": "A message on her phone changes the situation, and the worry starts to leave her face.",
+        "camera": "medium shot, slow arc to the right",
+        "video_prompt": "At the dark blue gate, the traveler reads her phone, its back to the camera, one hand gripping the suitcase handle. Soft glow warms her face in the upper half as her furrowed brow smooths.",
+        "caption": "NomadGuard has your back."
+      },
+      {
+        "duration": 3,
+        "description": "She lets the tension go in one long breath, and her grip on the suitcase loosens.",
+        "camera": "medium close-up, slow pull-back",
+        "video_prompt": "The traveler closes her eyes and releases one long, slow breath, shoulders dropping, fingers loosening on the suitcase handle. Her face stays in the upper half as the first amber light touches her cheek.",
+        "caption": "Protected when things go wrong."
+      },
+      {
+        "duration": 4,
+        "description": "Dawn arrives and she rests by the window, calm and unhurried.",
+        "camera": "medium shot, very slow push-in settling to a still frame",
+        "video_prompt": "Warm dawn light fills the gate as the traveler sits back beside the tall window, face in the upper third, gazing outside with a faint, calm smile. Her plain coat fills the softly shadowed lower frame.",
+        "caption": ""
+      }
+    ],
+    "audio": "Hushed night-terminal ambience and a low, tense synth pulse fall away on one soft exhale, opening into warm piano and gentle ambient pads that resolve calmly at dawn.",
+    "end_card": {
+      "headline": "Travel with confidence.",
+      "cta": "Get protected"
+    }
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "model": "kling3_0",
+      "prompt": "Photorealistic 9:16 vertical commercial, cinematic and premium, one continuous story told in 4 shots.\nThe traveler: A woman in her early thirties with shoulder-length dark brown wavy hair, light olive skin and minimal makeup, wearing a plain camel wool coat over a charcoal crewneck sweater. The same traveler, wardrobe and colour grade from the first frame to the last.\nSetting: A quiet, modern airport gate with floor-to-ceiling windows, empty rows of dark leather seats, polished floors and softly blurred, unmarked surfaces, with one matte black suitcase beside her. Lighting: Soft directional light from the tall windows, low interior ambience, gentle contrast, natural skin tones, a refined palette of deep blue and warm amber. Camera: Cinematic vertical framing, 50mm lens look, shallow depth of field, slow and smooth stabilized movement, clean premium commercial finish.\n[Shot 1: close-up, slow push-in] At night, the traveler's face fills the upper half of the frame, turned to camera, lit by cold blue phone glow. Her eyes lift, jaw tight, breath held, the empty gate blurred behind her. (Duration: 3 seconds)\n[Shot 2: medium shot, slow arc to the right] At the dark blue gate, the traveler reads her phone, its back to the camera, one hand gripping the suitcase handle. Soft glow warms her face in the upper half as her furrowed brow smooths. (Duration: 2 seconds)\n[Shot 3: medium close-up, slow pull-back] The traveler closes her eyes and releases one long, slow breath, shoulders dropping, fingers loosening on the suitcase handle. Her face stays in the upper half as the first amber light touches her cheek. (Duration: 3 seconds)\n[Shot 4: medium shot, very slow push-in settling to a still frame] Warm dawn light fills the gate as the traveler sits back beside the tall window, face in the upper third, gazing outside with a faint, calm smile. Her plain coat fills the softly shadowed lower frame. (Duration: 4 seconds)\nAudio: Hushed night-terminal ambience and a low, tense synth pulse fall away on one soft exhale, opening into warm piano and gentle ambient pads that resolve calmly at dawn. No dialogue.\nEvery sign, screen, garment and bag is blank and unbranded. Clean frames with open space for titles added later.",
+      "duration": 12,
+      "estimated_credits": 30.0,
+      "provider_job_id": "3399c0a0-2f71-4072-aba1-c643e4572c25",
+      "provider_status": "completed",
+      "raw_video": "attempt-1-raw.mp4",
+      "final_video": "attempt-1-final.mp4",
+      "technical": {
+        "exists": true,
+        "playable": true,
+        "duration": 12.04,
+        "resolution": "1080x1920",
+        "aspect_ratio": "9:16",
+        "video_codec": "h264",
+        "pixel_format": "yuv420p",
+        "fps": 30.0,
+        "has_audio": true,
+        "valid": true,
+        "problems": []
+      },
+      "creative": {
+        "defects": [
+          "4.61s: on 'NomadGuard has your back.' her eyes are shut, her mouth hangs open and her brow is knotted, so she looks in pain rather than relieved, contradicting the caption.",
+          "6.42s: the mouth is skewed with awkwardly bared teeth in a grimace, an unnatural expression under 'Protected when things go wrong.'",
+          "4.61s: the phone message that should change the situation is not visible, so nothing in the sampled frames explains how NomadGuard helps.",
+          "6.42s: the suitcase and her loosening grip are not visible, so the planned release beat does not read.",
+          "8.22s: she still looks tense at dawn, with a furrowed brow and parted lips, instead of calm.",
+          "10.03s and 11.84s: a bright vertical streak under her eye reads as a tear, making the end card look sad rather than confident.",
+          "2.8s vs 8.22s: her trousers appear near-black in the wide shot and blue denim in the seated shot, a minor wardrobe mismatch."
+        ],
+        "realism": {
+          "score": 7,
+          "evidence": "Skin, coat fabric and terminal lighting look convincingly live-action at 0.7s, 2.1s and 2.8s, but the strained mouths at 4.61s and 6.42s and the odd light streak on the cheek at 10.03s look synthetic."
+        },
+        "visual_consistency": {
+          "score": 8,
+          "evidence": "The same woman, camel coat, dark top and terminal hold from 0.1s to 11.84s with a motivated shift from blue night to warm dawn, apart from a likely trouser colour change between 2.8s and 8.22s."
+        },
+        "brief_adherence": {
+          "score": 5,
+          "evidence": "The captions at 4.61s and 6.42s and the end card at 10.03s state the core message, but her pained face at 4.61s, 6.42s and 8.22s contradicts it and no frame shows what the service does."
+        },
+        "hook_strength": {
+          "score": 7,
+          "evidence": "From 0.1s to 2.1s she looks up from her phone to direct, worried eye contact over a clear 'Flight cancelled. Now what?', which sets up the problem quickly, though the static framing is fairly conventional."
+        },
+        "advertising_quality": {
+          "score": 5,
+          "evidence": "The typography, grade and end card at 10.03s are clean and premium, but the emotional arc breaks because she looks more distressed at 4.61s and 6.42s, just as the brand arrives, and seems tearful at 11.84s."
+        },
+        "summary": "The ad is polished and consistent, with a clear hook and a clean end card, but it is not ready to publish. The relief beat fails: she looks pained at 4.61s and 6.42s while the captions promise protection, the phone message that should turn the story is not visible, and an apparent tear undercuts 'Travel with confidence.' Only still frames were reviewed, so motion, audio and pacing could not be judged, and a long exhale may read better in motion than it does here.",
+        "prompt_changes": "Keep the character, coat, terminal, night-to-dawn grade and opening shot. Scene 2: show her looking down at the lit phone in her hand as a message arrives, eyes open, brow smoothing and a small closed-mouth smile forming; do not have her close her eyes, tilt her head back or open her mouth. Scene 3: use a medium shot that includes the suitcase handle, with her shoulders dropping and fingers visibly loosening as she exhales gently through the nose, lips closed and face relaxed; no grimace, bared teeth or furrowed brow. Scene 4: have her already calm from the first frame, with a relaxed brow, soft closed-mouth smile and steady gaze out of the window; specify dry cheeks, no tears and even, soft dawn light without bright streaks or patches on the face. Specify the same black trousers in every shot and keep the suitcase beside her in the dawn scene."
+      },
+      "qa_problems": [
+        "brief_adherence scored 5, below the minimum of 6",
+        "advertising_quality scored 5, below the minimum of 6",
+        "mean score 6.4 is below 7"
+      ],
+      "passed": false,
+      "error": null,
+      "started_at": "2026-12-22T12:47:13.457743Z",
+      "finished_at": "2026-12-22T12:50:24.898946Z"
+    },
+    {
+      "number": 2,
+      "model": "kling3_0",
+      "prompt": "Photorealistic 9:16 vertical commercial, cinematic and premium, one continuous story told in 4 shots.\nThe traveler: A woman in her early thirties with shoulder-length dark brown wavy hair, light olive skin and minimal makeup, wearing a plain camel wool coat over a charcoal crewneck sweater. The same traveler, wardrobe and colour grade from the first frame to the last.\nSetting: A quiet, modern airport gate with floor-to-ceiling windows, empty rows of dark leather seats, polished floors and softly blurred, unmarked surfaces, with one matte black suitcase beside her. Lighting: Soft directional light from the tall windows, low interior ambience, gentle contrast, natural skin tones, a refined palette of deep blue and warm amber. Camera: Cinematic vertical framing, 50mm lens look, shallow depth of field, slow and smooth stabilized movement, clean premium commercial finish.\n[Shot 1: close-up, slow push-in] At night, the traveler's face fills the upper half of the frame, turned to camera, lit by cold blue phone glow. Her eyes lift, jaw tight, breath held, the empty gate blurred behind her. (Duration: 3 seconds)\n[Shot 2: medium shot, slow arc to the right] At the dark blue gate, the traveler reads her phone, its back to the camera, one hand gripping the suitcase handle. Soft glow warms her face in the upper half as her furrowed brow smooths. (Duration: 2 seconds)\n[Shot 3: medium close-up, slow pull-back] The traveler closes her eyes and releases one long, slow breath, shoulders dropping, fingers loosening on the suitcase handle. Her face stays in the upper half as the first amber light touches her cheek. (Duration: 3 seconds)\n[Shot 4: medium shot, very slow push-in settling to a still frame] Warm dawn light fills the gate as the traveler sits back beside the tall window, face in the upper third, gazing outside with a faint, calm smile. Her plain coat fills the softly shadowed lower frame. (Duration: 4 seconds)\nAudio: Hushed night-terminal ambience and a low, tense synth pulse fall away on one soft exhale, opening into warm piano and gentle ambient pads that resolve calmly at dawn. No dialogue.\nEvery sign, screen, garment and bag is blank and unbranded. Clean frames with open space for titles added later.\nCorrections from the last take: Keep the character, coat, terminal, night-to-dawn grade and opening shot. Scene 2: show her looking down at the lit phone in her hand as a message arrives, eyes open, brow smoothing and a small closed-mouth smile forming; do not have her close her eyes, tilt her head back or open her mouth. Scene 3: use a medium shot that includes the suitcase handle, with her shoulders dropping and fingers visibly loosening as she exhales gently through the nose, lips closed and face relaxed; no grimace, bared teeth or furrowed brow. Scene 4: have her already calm from the first frame, with a relaxed brow, soft closed-mouth smile and steady gaze out of the window; specify dry cheeks, no tears and even, soft dawn light without bright streaks or patches on the face. Specify the same black trousers in every shot and keep the suitcase beside her in the dawn scene.",
+      "duration": 12,
+      "estimated_credits": 30.0,
+      "provider_job_id": "fffdfde0-ec91-4c8e-9385-c0c24bf2f272",
+      "provider_status": "completed",
+      "raw_video": "attempt-2-raw.mp4",
+      "final_video": "attempt-2-final.mp4",
+      "technical": {
+        "exists": true,
+        "playable": true,
+        "duration": 12.04,
+        "resolution": "1080x1920",
+        "aspect_ratio": "9:16",
+        "video_codec": "h264",
+        "pixel_format": "yuv420p",
+        "fps": 30.0,
+        "has_audio": true,
+        "valid": true,
+        "problems": []
+      },
+      "creative": {
+        "defects": [
+          "The green sign behind her at 0.1s, 0.7s and 1.4s shows garbled, unreadable glyphs.",
+          "At 6.42s her closed eyes, furrowed brow and half-open mouth read as pain or distress, which contradicts the caption 'Protected when things go wrong.'",
+          "The suitcase and her loosening grip, planned for scene 3, are not visible at 6.42s.",
+          "The phone is seen only from the back or side at 0.1s to 2.1s and 4.61s, so neither the cancellation nor the NomadGuard message is ever shown.",
+          "The crew-neck top shifts from blue-grey at 0.7s to dark olive-grey at 6.42s.",
+          "The frame at 8.22s is soft, with smeared facial detail and an awkward open mouth.",
+          "The dark end-card gradient at 10.03s and 11.84s hides most of her body and dulls the dawn payoff."
+        ],
+        "realism": {
+          "score": 7,
+          "evidence": "Skin, hair and coat texture look convincingly photographic at 0.7s to 2.8s, but the garbled sign at 0.7s, the over-smooth lighting at 4.61s and the smeared face at 8.22s give away generated footage."
+        },
+        "visual_consistency": {
+          "score": 8,
+          "evidence": "The same woman, bob haircut and camel coat hold from 0.1s to 11.84s, and the blue-to-dawn grade shift at 8.22s is motivated, with only a slight change in top colour at 6.42s."
+        },
+        "brief_adherence": {
+          "score": 7,
+          "evidence": "The captions at 0.1s, 4.61s and 6.42s and the end card at 10.03s state the problem, brand and promise clearly, but no frame shows what NomadGuard does or addresses financial loss."
+        },
+        "hook_strength": {
+          "score": 7,
+          "evidence": "The caption 'Flight cancelled. Now what?' over a worried close-up from 0.1s to 2.8s sets up the problem at once, though the near-static framing and lack of a visible cancellation cue limit its stopping power."
+        },
+        "advertising_quality": {
+          "score": 7,
+          "evidence": "Consistent typography, a night-to-dawn arc and a clean end card at 10.03s to 11.84s feel like one premium ad, but the pained expression at 6.42s breaks the emotional progression after the reassurance at 4.61s."
+        },
+        "summary": "A polished, coherent ad with a stable protagonist, legible captions and a clear problem-to-relief structure that is just good enough to publish. Its main weaknesses are the relief beat at 6.42s, which reads as distress, and the absence of any visible product proof. Motion, pacing between frames and audio could not be judged from stills.",
+        "prompt_changes": "Scene 3: show a clear exhale of relief with a smooth, unfurrowed brow, soft closed lips turning into a faint smile and shoulders dropping, framed as a medium shot that includes her hand loosening on the suitcase handle. Scene 2: make the change in her expression more visible, with her brow relaxing and a small smile as she reads the phone. Scene 1: add a stronger cancellation cue, such as a blurred departures board with red status lights and no readable text, and a quicker initial reaction. Remove the green sign or specify no signage or lettering in the background. Scene 4: keep her face sharp with her mouth closed and relaxed from the first frame, and place her higher in the frame so the end card does not hide her. Keep the crew-neck top the same blue-grey in every scene."
+      },
+      "qa_problems": [],
+      "passed": true,
+      "error": null,
+      "started_at": "2026-12-22T12:50:24.905063Z",
+      "finished_at": "2026-12-22T12:54:24.375868Z"
+    }
+  ],
+  "final_video": "attempt-2-final.mp4",
+  "error": null,
+  "events": [
+    {
+      "at": "2026-12-22T12:46:29.497629Z",
+      "state": "PLANNING",
+      "message": "planning started"
+    },
+    {
+      "at": "2026-12-22T12:46:47.923980Z",
+      "state": "PLANNING",
+      "message": "strategy ready, selected: The Exhale"
+    },
+    {
+      "at": "2026-12-22T12:47:13.456341Z",
+      "state": "GENERATING",
+      "message": "storyboard ready: 4 scenes, 12s"
+    },
+    {
+      "at": "2026-12-22T12:50:01.261088Z",
+      "state": "EVALUATING",
+      "message": "attempt 1 downloaded"
+    },
+    {
+      "at": "2026-12-22T12:50:24.899253Z",
+      "state": "GENERATING",
+      "message": "attempt 1 failed QA (brief_adherence scored 5, below the minimum of 6; advertising_quality scored 5, below the minimum of 6; mean score 6.4 is below 7); generating again"
+    },
+    {
+      "at": "2026-12-22T12:53:54.696514Z",
+      "state": "EVALUATING",
+      "message": "attempt 2 downloaded"
+    },
+    {
+      "at": "2026-12-22T12:54:24.376128Z",
+      "state": "FINALIZED",
+      "message": "attempt 2 passed QA"
+    }
+  ],
+  "created_at": "2026-12-22T12:46:29.496712Z",
+  "updated_at": "2026-12-22T12:54:24.376143Z"
+}

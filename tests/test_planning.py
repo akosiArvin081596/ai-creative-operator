@@ -83,16 +83,11 @@ def test_selecting_a_lower_scoring_angle_is_sent_back_for_repair(brief):
     assert "another angle has a higher total score" in llm.prompts[1]
 
 
-@pytest.mark.parametrize(
-    ("model", "first_shot"),
-    [("kling3_0", "[Shot 1: slow push-in]"), ("seedance_2_5", "0-3 seconds: slow push-in.")],
-)
-def test_the_prompt_states_the_look_once_and_labels_shots_the_way_the_model_expects(
-    storyboard, model, first_shot
-):
-    prompt = build_prompt(storyboard, "9:16", model)
+def test_the_prompt_states_the_look_once_and_labels_each_shot_with_its_length(storyboard):
+    prompt = build_prompt(storyboard, "9:16")
 
     assert prompt.count(storyboard.look.protagonist) == 1
-    assert first_shot in prompt
+    assert "[Shot 1: slow push-in]" in prompt
+    assert "(Duration: 3 seconds)" in prompt
     assert all(scene.video_prompt in prompt for scene in storyboard.scenes)
     assert all(scene.caption not in prompt for scene in storyboard.scenes if scene.caption)

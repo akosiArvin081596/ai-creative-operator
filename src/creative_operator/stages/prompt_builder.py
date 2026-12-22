@@ -16,7 +16,7 @@ def _plain(text: str) -> str:
     return text.strip().rstrip(".")
 
 
-def build_prompt(storyboard: Storyboard, aspect_ratio: str, model: str, notes: str = "") -> str:
+def build_prompt(storyboard: Storyboard, aspect_ratio: str, notes: str = "") -> str:
     look = storyboard.look
     lines = [
         f"Photorealistic {aspect_ratio} vertical commercial, cinematic and premium, one "
@@ -28,17 +28,10 @@ def build_prompt(storyboard: Storyboard, aspect_ratio: str, model: str, notes: s
         f"Setting: {_plain(look.setting)}. Lighting: {_plain(look.lighting)}. "
         f"Camera: {_plain(look.camera_style)}.",
     ]
-    start = 0
     for number, scene in enumerate(storyboard.scenes, 1):
-        end = start + scene.duration
+        # Kling's multi-shot guide labels shots in brackets and gives each a duration.
         camera, action = _plain(scene.camera), scene.video_prompt.strip()
-        if model.startswith("seedance"):
-            # Seedance's guide times events with consecutive second ranges.
-            lines.append(f"{start}-{end} seconds: {camera}. {action}")
-        else:
-            # Kling's multi-shot guide labels shots in brackets and gives each a duration.
-            lines.append(f"[Shot {number}: {camera}] {action} (Duration: {scene.duration} seconds)")
-        start = end
+        lines.append(f"[Shot {number}: {camera}] {action} (Duration: {scene.duration} seconds)")
     lines.append(f"Audio: {_plain(storyboard.audio)}. No dialogue.")
     lines.append(CLEAN_FRAME)
     if notes.strip():
