@@ -5,6 +5,7 @@ description = "Turns a marketing brief into a short vertical video ad: strategy,
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.24.0",
+    "pillow>=13.0.0",
     "pydantic>=2.7",
     "typer>=0.12",
 ]

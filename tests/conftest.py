@@ -9,6 +9,8 @@ from creative_operator.store import JobStore
 ROOT = Path(__file__).parent.parent
 # A 9:16 frame small enough for ffmpeg to render a 12-second clip in well under a second.
 SMALL = (180, 320)
+# The finishing step is run at this size in tests; the layout scales with the frame.
+FINAL = (270, 480)
 
 
 @pytest.fixture
@@ -54,12 +56,28 @@ def storyboard() -> Storyboard:
     )
 
 
+class ScriptedLLM:
+    """Returns prepared answers in order and keeps what it was sent."""
+
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.prompts: list[str] = []
+        self.images: list[list[Path]] = []
+
+    def ask(self, schema, *, system, prompt, images=()):
+        self.prompts.append(prompt)
+        self.images.append(list(images))
+        return self.answers.pop(0)
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
         runs_dir=tmp_path / "runs",
         min_width=SMALL[0],
         min_height=SMALL[1],
+        final_width=FINAL[0],
+        final_height=FINAL[1],
         poll_interval=0,
         retry_base_delay=1,
     )

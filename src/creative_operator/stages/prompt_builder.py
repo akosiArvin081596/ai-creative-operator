@@ -16,7 +16,7 @@ def _plain(text: str) -> str:
     return text.strip().rstrip(".")
 
 
-def build_prompt(storyboard: Storyboard, aspect_ratio: str, model: str) -> str:
+def build_prompt(storyboard: Storyboard, aspect_ratio: str, model: str, notes: str = "") -> str:
     look = storyboard.look
     lines = [
         f"Photorealistic {aspect_ratio} vertical commercial, cinematic and premium, one "
@@ -41,4 +41,6 @@ def build_prompt(storyboard: Storyboard, aspect_ratio: str, model: str) -> str:
         start = end
     lines.append(f"Audio: {_plain(storyboard.audio)}. No dialogue.")
     lines.append(CLEAN_FRAME)
+    if notes.strip():
+        lines.append(f"Corrections from the last take: {notes.strip()}")
     return "\n".join(lines)

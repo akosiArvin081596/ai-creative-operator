@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 from typing import Annotated, TypeVar
 
@@ -14,8 +15,11 @@ from .llm.claude import ClaudeLLM
 from .llm.recorded import RecordingLLM, ReplayLLM
 from .models import Brief, Job, JobState, Storyboard
 from .pipeline import Pipeline
+from .post.assemble import finish
 from .providers.base import VideoProvider
+from .providers.higgsfield import HiggsfieldProvider
 from .providers.mock import MockProvider
+from .qa.creative import DIMENSIONS
 from .store import JobNotFound, JobStore
 
 M = TypeVar("M", bound=BaseModel)
@@ -27,10 +31,12 @@ app = typer.Typer(
 )
 
 
-def _provider(name: str) -> VideoProvider:
-    if name == "mock":
+def _provider(job: Job) -> VideoProvider:
+    if job.provider == "mock":
         return MockProvider()
-    raise typer.BadParameter(f"unknown provider '{name}'")
+    if job.provider == "higgsfield":
+        return HiggsfieldProvider(job.video_params)
+    raise typer.BadParameter(f"unknown provider '{job.provider}'")
 
 
 def _llm(job: Job, store: JobStore, settings: Settings) -> LLM:
@@ -41,7 +47,8 @@ def _llm(job: Job, store: JobStore, settings: Settings) -> LLM:
 
 
 def _pipeline(job: Job, store: JobStore, settings: Settings) -> Pipeline:
-    return Pipeline(store, _provider(job.provider), settings, _llm(job, store, settings))
+    finisher = partial(finish, size=(settings.final_width, settings.final_height))
+    return Pipeline(store, _provider(job), settings, _llm(job, store, settings), finisher)
 
 
 def _read(model: type[M], path: Path) -> M:
@@ -71,10 +78,19 @@ def _show(job: Job, store: JobStore) -> None:
         if attempt.technical:
             qa = attempt.technical
             line += f"  {qa.resolution} {qa.aspect_ratio} {qa.duration}s"
-            line += "  QA passed" if qa.valid else f"  QA failed: {'; '.join(qa.problems)}"
+        if attempt.passed is not None and not attempt.error:
+            problems = "; ".join(attempt.qa_problems)
+            line += "  QA passed" if attempt.passed else f"  QA failed: {problems}"
         if attempt.error:
             line += f"  error: {attempt.error}"
         typer.echo(line)
+        if attempt.creative:
+            scores = "  ".join(
+                f"{name} {getattr(attempt.creative, name).score}" for name in DIMENSIONS
+            )
+            typer.echo(f"    creative  {scores}")
+            for defect in attempt.creative.defects:
+                typer.echo(f"    defect    {defect}")
     if job.final_video:
         typer.echo(f"  video  {store.job_dir(job.id) / job.final_video}")
     if job.error:
@@ -93,8 +109,14 @@ def run(
     storyboard: Annotated[
         Path | None, typer.Option(help="Use this storyboard JSON instead of planning one.")
     ] = None,
-    provider: Annotated[str, typer.Option(help="Video provider.")] = "mock",
+    provider: Annotated[str, typer.Option(help="Video provider: higgsfield or mock.")] = (
+        "higgsfield"
+    ),
     model: Annotated[str | None, typer.Option(help="Video model id.")] = None,
+    param: Annotated[
+        list[str] | None,
+        typer.Option(help="Extra model setting as name=value, for example draft=true."),
+    ] = None,
     dry_run: Annotated[
         bool,
         typer.Option("--dry-run", help="No keys, no spend: recorded answers and a test clip."),
@@ -103,12 +125,17 @@ def run(
     """Create a job from a brief and run it to a finished video."""
     settings = Settings.from_env(video_model=model)
     store = JobStore(settings.runs_dir)
+    try:
+        video_params = dict(item.split("=", 1) for item in param or [])
+    except ValueError:
+        raise typer.BadParameter("--param takes name=value") from None
     job = store.create(
         _read(Brief, brief),
         "mock" if dry_run else provider,
         settings.video_model,
         _read(Storyboard, storyboard) if storyboard else None,
         llm="recorded" if dry_run else "claude",
+        video_params=video_params,
     )
     _finish(_pipeline(job, store, settings).run(job), store)
 
