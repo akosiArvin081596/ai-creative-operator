@@ -1,0 +1,160 @@
+"""Data contracts. Every model output and every saved record is one of these types."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+class Brief(BaseModel):
+    brand: str
+    product: str
+    audience: str
+    problems: list[str]
+    core_message: str
+    brand_feel: list[str]
+    platforms: list[str] = ["Instagram Reels", "TikTok"]
+    aspect_ratio: str = "9:16"
+    min_seconds: int = 10
+    max_seconds: int = 15
+
+
+class Angle(BaseModel):
+    name: str
+    target_emotion: str
+    hook: str
+    concept: str
+    cta: str
+
+
+class AngleScore(BaseModel):
+    name: str
+    hook_strength: int
+    clarity: int
+    brand_fit: int
+    producibility: int
+    note: str
+
+
+class Selection(BaseModel):
+    selected: str
+    why_selected: str
+    audience_insight: str
+    why_it_may_perform: str
+    scores: list[AngleScore]
+
+
+class Strategy(BaseModel):
+    angles: list[Angle]
+    selection: Selection
+
+
+class Look(BaseModel):
+    """One fixed description repeated in every shot, so the cast and the grade stay the same."""
+
+    protagonist: str
+    setting: str
+    lighting: str
+    camera_style: str
+
+
+class Scene(BaseModel):
+    duration: int = Field(description="Whole seconds; video models take integer durations.")
+    description: str
+    camera: str
+    video_prompt: str
+    caption: str = Field(default="", description="On-screen text, added in post.")
+
+
+class EndCard(BaseModel):
+    headline: str
+    cta: str
+
+
+class Storyboard(BaseModel):
+    title: str
+    look: Look
+    scenes: list[Scene]
+    audio: str
+    end_card: EndCard
+
+    @property
+    def total_seconds(self) -> int:
+        return sum(scene.duration for scene in self.scenes)
+
+
+class TechnicalQA(BaseModel):
+    exists: bool = False
+    playable: bool = False
+    duration: float | None = None
+    resolution: str | None = None
+    aspect_ratio: str | None = None
+    video_codec: str | None = None
+    pixel_format: str | None = None
+    fps: float | None = None
+    has_audio: bool = False
+    valid: bool = False
+    problems: list[str] = []
+
+
+class JobState(StrEnum):
+    CREATED = "CREATED"
+    PLANNING = "PLANNING"
+    GENERATING = "GENERATING"
+    EVALUATING = "EVALUATING"
+    FINALIZED = "FINALIZED"
+    REJECTED = "REJECTED"
+    FAILED = "FAILED"
+
+
+class Attempt(BaseModel):
+    """One paid generation. `passed` stays None while the attempt is still in flight."""
+
+    number: int
+    model: str
+    prompt: str
+    duration: int
+    estimated_credits: float | None = None
+    provider_job_id: str | None = None
+    provider_status: str | None = None
+    raw_video: str | None = None
+    technical: TechnicalQA | None = None
+    passed: bool | None = None
+    error: str | None = None
+    started_at: datetime = Field(default_factory=now)
+    finished_at: datetime | None = None
+
+
+class Event(BaseModel):
+    at: datetime = Field(default_factory=now)
+    state: JobState
+    message: str
+
+
+class JobError(BaseModel):
+    stage: JobState
+    kind: str
+    message: str
+    retryable: bool
+
+
+class Job(BaseModel):
+    id: str
+    state: JobState = JobState.CREATED
+    brief: Brief
+    provider: str
+    video_model: str
+    strategy: Strategy | None = None
+    storyboard: Storyboard | None = None
+    attempts: list[Attempt] = []
+    final_video: str | None = None
+    error: JobError | None = None
+    events: list[Event] = []
+    created_at: datetime = Field(default_factory=now)
+    updated_at: datetime = Field(default_factory=now)

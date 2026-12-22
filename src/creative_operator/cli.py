@@ -1,0 +1,119 @@
+"""Command line entry point: `aco run`, `aco resume`, `aco status`, `aco list`."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated, TypeVar
+
+import typer
+from pydantic import BaseModel, ValidationError
+
+from .config import Settings
+from .models import Brief, Job, JobState, Storyboard
+from .pipeline import Pipeline
+from .providers.base import VideoProvider
+from .providers.mock import MockProvider
+from .store import JobNotFound, JobStore
+
+M = TypeVar("M", bound=BaseModel)
+
+app = typer.Typer(
+    add_completion=False,
+    no_args_is_help=True,
+    help="Turn a marketing brief into a short vertical video ad.",
+)
+
+
+def _provider(name: str) -> VideoProvider:
+    if name == "mock":
+        return MockProvider()
+    raise typer.BadParameter(f"unknown provider '{name}'")
+
+
+def _read(model: type[M], path: Path) -> M:
+    try:
+        return model.model_validate_json(path.read_text())
+    except (OSError, ValidationError) as exc:
+        raise typer.BadParameter(f"{path} is not a valid {model.__name__}: {exc}") from exc
+
+
+def _load(store: JobStore, job_id: str) -> Job:
+    try:
+        return store.load(job_id)
+    except JobNotFound:
+        raise typer.BadParameter(f"no job '{job_id}' in {store.root}") from None
+
+
+def _show(job: Job, store: JobStore) -> None:
+    typer.echo(f"job {job.id}  {job.state.value}  ({job.provider}, {job.video_model})")
+    if job.storyboard:
+        board = job.storyboard
+        typer.echo(f"  storyboard  {len(board.scenes)} scenes, {board.total_seconds}s")
+    for attempt in job.attempts:
+        line = f"  attempt {attempt.number}  provider job {attempt.provider_job_id or '-'}"
+        line += f"  status {attempt.provider_status or '-'}"
+        if attempt.technical:
+            qa = attempt.technical
+            line += f"  {qa.resolution} {qa.aspect_ratio} {qa.duration}s"
+            line += "  QA passed" if qa.valid else f"  QA failed: {'; '.join(qa.problems)}"
+        if attempt.error:
+            line += f"  error: {attempt.error}"
+        typer.echo(line)
+    if job.final_video:
+        typer.echo(f"  video  {store.job_dir(job.id) / job.final_video}")
+    if job.error:
+        typer.echo(f"  failed in {job.error.stage.value} ({job.error.kind}): {job.error.message}")
+        typer.echo(f"  next   aco resume {job.id}")
+
+
+def _finish(job: Job, store: JobStore) -> None:
+    _show(job, store)
+    raise typer.Exit(0 if job.state == JobState.FINALIZED else 1)
+
+
+@app.command()
+def run(
+    brief: Annotated[Path, typer.Option(help="Brief JSON file.")] = Path("briefs/nomadguard.json"),
+    storyboard: Annotated[
+        Path | None, typer.Option(help="Use this storyboard JSON instead of planning one.")
+    ] = None,
+    provider: Annotated[str, typer.Option(help="Video provider.")] = "mock",
+    model: Annotated[str | None, typer.Option(help="Video model id.")] = None,
+) -> None:
+    """Create a job from a brief and run it to a finished video."""
+    settings = Settings.from_env(video_model=model)
+    store = JobStore(settings.runs_dir)
+    job = store.create(
+        _read(Brief, brief),
+        provider,
+        settings.video_model,
+        _read(Storyboard, storyboard) if storyboard else None,
+    )
+    _finish(Pipeline(store, _provider(provider), settings).run(job), store)
+
+
+@app.command()
+def resume(job_id: str) -> None:
+    """Continue a job that failed, timed out or was interrupted."""
+    settings = Settings.from_env()
+    store = JobStore(settings.runs_dir)
+    job = _load(store, job_id)
+    _finish(Pipeline(store, _provider(job.provider), settings).run(job), store)
+
+
+@app.command()
+def status(job_id: str) -> None:
+    """Show where a job is and what happened to it."""
+    store = JobStore(Settings.from_env().runs_dir)
+    job = _load(store, job_id)
+    _show(job, store)
+    for event in job.events:
+        typer.echo(f"  {event.at:%H:%M:%S}  {event.state.value:<10}  {event.message}")
+
+
+@app.command(name="list")
+def list_jobs() -> None:
+    """List every job in the runs folder."""
+    store = JobStore(Settings.from_env().runs_dir)
+    for job in store.list():
+        typer.echo(f"{job.id}  {job.state.value:<10}  {job.provider}  {job.video_model}")
