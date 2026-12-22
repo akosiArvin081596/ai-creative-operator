@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -20,7 +21,8 @@ class Brief(BaseModel):
     core_message: str
     brand_feel: list[str]
     platforms: list[str] = ["Instagram Reels", "TikTok"]
-    aspect_ratio: str = "9:16"
+    # Only vertical is supported: the size checks and the finishing step assume it.
+    aspect_ratio: Literal["9:16"] = "9:16"
     min_seconds: int = 10
     max_seconds: int = 15
 

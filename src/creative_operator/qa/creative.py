@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..config import Settings
 from ..errors import PermanentError
-from ..llm.base import LLM
+from ..llm.base import LLM, ask_checked
 from ..models import CreativeQA, Job
 
 DIMENSIONS = (
@@ -92,7 +92,37 @@ def review(llm: LLM, video: Path, duration: float, job: Job, folder: Path) -> Cr
         )
         + f"\n- end card: '{board.end_card.headline}' with the button '{board.end_card.cta}'"
     )
-    return llm.ask(CreativeQA, system=SYSTEM, prompt=prompt, images=frames)
+    return ask_checked(
+        llm, CreativeQA, system=SYSTEM, prompt=prompt, images=frames, check=scale_problems
+    )
+
+
+def scale_problems(qa: CreativeQA) -> list[str]:
+    """Scores on another scale would pass or fail everything.
+
+    This is the only rule a review is sent back for. It says nothing about the pass marks: a
+    reviewer that knows them can turn a fail into a pass by raising its scores.
+    """
+    return [
+        f"the {dimension} score is {getattr(qa, dimension).score}; scores run from 1 to 10"
+        for dimension in DIMENSIONS
+        if not 1 <= getattr(qa, dimension).score <= 10
+    ]
+
+
+def retake_notes(qa: CreativeQA) -> str:
+    """What the next take should change, so a failed take is never followed by the same prompt.
+
+    The reviewer's own instructions when it gave any, otherwise the faults it listed, and last
+    its weakest score, which always exists.
+    """
+    if qa.prompt_changes.strip():
+        return qa.prompt_changes.strip()
+    if qa.defects:
+        return "avoid " + "; ".join(qa.defects)
+    weakest = min(DIMENSIONS, key=lambda dimension: getattr(qa, dimension).score)
+    evidence = getattr(qa, weakest).evidence
+    return qa.summary.strip() or f"improve {weakest.replace('_', ' ')}: {evidence}"
 
 
 def creative_problems(qa: CreativeQA, settings: Settings) -> list[str]:

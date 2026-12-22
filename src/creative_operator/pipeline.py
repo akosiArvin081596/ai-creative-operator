@@ -13,7 +13,7 @@ from .errors import PermanentError, PipelineError, PollTimeout, with_retries
 from .llm.base import LLM
 from .models import Attempt, Event, Job, JobError, JobState, Storyboard, TechnicalQA, now
 from .providers.base import GenerationRequest, ProviderState, ProviderStatus, VideoProvider
-from .qa.creative import creative_problems, review
+from .qa.creative import creative_problems, retake_notes, review
 from .qa.technical import check_video
 from .stages.prompt_builder import build_prompt
 from .stages.storyboard import plan_storyboard, storyboard_problems
@@ -21,6 +21,7 @@ from .stages.strategy import plan_strategy
 from .store import JobStore
 
 T = TypeVar("T")
+SUBMITTING = "submitting"
 # (raw video, destination, storyboard, brand name, probe of the raw video)
 Finisher = Callable[[Path, Path, Storyboard, str, TechnicalQA], object]
 
@@ -84,23 +85,42 @@ class Pipeline:
                 self._note(job, f"strategy ready, selected: {job.strategy.selection.selected}")
             strategy = job.strategy
             job.storyboard = self._retry(lambda: plan_storyboard(llm, brief, strategy))
-        problems = storyboard_problems(job.storyboard, job.brief)
-        if problems:
-            raise PermanentError(
-                "the storyboard is not usable: " + "; ".join(problems), kind="invalid_storyboard"
-            )
-        board = job.storyboard
+        board = self._usable_storyboard(job)
         self._move(
             job,
             JobState.GENERATING,
             f"storyboard ready: {len(board.scenes)} scenes, {board.total_seconds}s",
         )
 
+    def settle_submit(self, job: Job, provider_job_id: str | None) -> None:
+        """A person's answer to an unconfirmed submit: adopt the provider's job, or submit again."""
+        attempt = job.attempts[-1] if job.attempts else None
+        if attempt is None or attempt.provider_job_id or attempt.provider_status != SUBMITTING:
+            raise PermanentError("this job has no unconfirmed submit", kind="configuration")
+        if provider_job_id:
+            # Asked before anything is saved: a mistyped id raises here and can be given again.
+            self._retry(lambda: self.provider.get_status(provider_job_id))
+        attempt.provider_job_id = provider_job_id
+        attempt.provider_status = "submitted" if provider_job_id else None
+        answer = f"adopted provider job {provider_job_id}" if provider_job_id else "will resubmit"
+        self._note(job, f"attempt {attempt.number}: {answer}")
+
     def _generate(self, job: Job) -> None:
         attempt = self._open_attempt(job)
         if attempt.provider_job_id is None:
             request = self._request(job, attempt)
-            attempt.provider_job_id = self._retry(lambda: self.provider.generate(request))
+            # Marked before the call. If the process dies inside it, the provider may hold a take
+            # that is already paid for, and a resume must not send another one on its own.
+            attempt.provider_status = SUBMITTING
+            self.store.save(job)
+            try:
+                attempt.provider_job_id = self._retry(lambda: self.provider.generate(request))
+            except PipelineError as exc:
+                if exc.kind == "submit_unconfirmed":
+                    raise self._unconfirmed(job, str(exc)) from exc
+                # A definite rejection: nothing was accepted, so a resume may submit again.
+                attempt.provider_status = None
+                raise
             attempt.provider_status = "submitted"
             # Saved before the first poll: from here a crash resumes this job, it never pays twice.
             self.store.save(job)
@@ -136,27 +156,34 @@ class Pipeline:
         """Return the attempt still in flight, or start the next one if the budget allows it."""
         last = job.attempts[-1] if job.attempts else None
         if last and last.passed is None and last.error is None:
-            return last
+            if last.provider_job_id:
+                return last
+            if last.provider_status == SUBMITTING:
+                raise self._unconfirmed(job, "the job stopped while the take was being submitted")
+            # It never reached the provider. Rebuilt from scratch, so an edited storyboard and
+            # the credit ceiling apply to what is sent now.
+            job.attempts.pop()
         number = len(job.attempts) + 1
         if number > self.settings.max_attempts:
             raise PermanentError(
                 f"all {self.settings.max_attempts} attempts are used (ACO_MAX_ATTEMPTS)",
                 kind="attempts_exhausted",
             )
-        assert job.storyboard is not None
+        board = self._usable_storyboard(job)
         # A take that failed creative review passes the reviewer's corrections to the next one.
-        notes = last.creative.prompt_changes if last and last.creative else ""
+        reviewed = next((a.creative for a in reversed(job.attempts) if a.creative), None)
+        notes = retake_notes(reviewed) if reviewed else ""
         attempt = Attempt(
             number=number,
             model=job.video_model,
-            prompt=build_prompt(job.storyboard, job.brief.aspect_ratio, job.video_model, notes),
-            duration=job.storyboard.total_seconds,
+            prompt=build_prompt(board, job.brief.aspect_ratio, job.video_model, notes),
+            duration=board.total_seconds,
         )
         request = self._request(job, attempt)
-        attempt.estimated_credits = self._retry(lambda: self.provider.estimate_cost(request))
+        cost = self._retry(lambda: self.provider.estimate_cost(request))
+        attempt.estimated_credits = cost
         used = sum(a.estimated_credits or 0 for a in job.attempts if a.provider_job_id)
-        cost = attempt.estimated_credits
-        if cost is not None and used + cost > self.settings.max_credits:
+        if used + cost > self.settings.max_credits:
             raise PermanentError(
                 f"attempt {number} is estimated at {cost:g} credits; with {used:g} already used "
                 f"that passes the ceiling of {self.settings.max_credits:g} (ACO_MAX_CREDITS)",
@@ -219,12 +246,16 @@ class Pipeline:
             duration = technical.duration or float(board.total_seconds)
             attempt.creative = self._retry(lambda: review(llm, video, duration, job, frames))
             attempt.qa_problems = creative_problems(attempt.creative, settings)
+        elif technical.valid:
+            self._note(job, "creative QA skipped: no language model is configured")
 
         attempt.passed = not attempt.qa_problems
         attempt.finished_at = now()
+        # The latest take stays on the job whatever happens next, so a rejected one, or one whose
+        # retry the credit ceiling refuses, can still be found and looked at.
+        job.final_video = attempt.final_video
         reasons = "; ".join(attempt.qa_problems)
         if attempt.passed:
-            job.final_video = attempt.final_video
             self._move(job, JobState.FINALIZED, f"attempt {attempt.number} passed QA")
         elif attempt.number < settings.max_attempts:
             self._move(
@@ -233,9 +264,27 @@ class Pipeline:
                 f"attempt {attempt.number} failed QA ({reasons}); generating again",
             )
         else:
-            # The asset stays on the job so a person can look at what was rejected.
-            job.final_video = attempt.final_video
             self._move(job, JobState.REJECTED, f"attempt {attempt.number} failed QA ({reasons})")
+
+    def _usable_storyboard(self, job: Job) -> Storyboard:
+        """Checked before planning ends and before every take: job.json can be edited by hand."""
+        board = job.storyboard
+        assert board is not None
+        problems = storyboard_problems(board, job.brief)
+        if problems:
+            raise PermanentError(
+                "the storyboard is not usable: " + "; ".join(problems), kind="invalid_storyboard"
+            )
+        return board
+
+    def _unconfirmed(self, job: Job, reason: str) -> PermanentError:
+        return PermanentError(
+            f"{reason}. The provider may hold a take that is already paid for, so this job will "
+            f"not submit again by itself. Look at the provider's job list, then run "
+            f"`aco resume {job.id} --provider-job <id>` to continue with that take, or "
+            f"`aco resume {job.id} --resubmit` if the provider has none",
+            kind="submit_unconfirmed",
+        )
 
     def _request(self, job: Job, attempt: Attempt) -> GenerationRequest:
         return GenerationRequest(

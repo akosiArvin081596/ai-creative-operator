@@ -10,6 +10,7 @@ import typer
 from pydantic import BaseModel, ValidationError
 
 from .config import Settings
+from .errors import PipelineError
 from .llm.base import LLM
 from .llm.claude import ClaudeLLM
 from .llm.recorded import RecordingLLM, ReplayLLM
@@ -95,7 +96,9 @@ def _show(job: Job, store: JobStore) -> None:
         typer.echo(f"  video  {store.job_dir(job.id) / job.final_video}")
     if job.error:
         typer.echo(f"  failed in {job.error.stage.value} ({job.error.kind}): {job.error.message}")
-        typer.echo(f"  next   aco resume {job.id}")
+        # An unconfirmed submit names its own two ways forward; a plain resume would only stop.
+        if job.error.kind != "submit_unconfirmed":
+            typer.echo(f"  next   aco resume {job.id}")
 
 
 def _finish(job: Job, store: JobStore) -> None:
@@ -137,16 +140,36 @@ def run(
         llm="recorded" if dry_run else "claude",
         video_params=video_params,
     )
+    # Shown first: a run can wait many minutes, and an interrupted one is resumed by this id.
+    typer.echo(f"job {job.id} started (if interrupted: aco resume {job.id})")
     _finish(_pipeline(job, store, settings).run(job), store)
 
 
 @app.command()
-def resume(job_id: str) -> None:
+def resume(
+    job_id: str,
+    provider_job: Annotated[
+        str | None,
+        typer.Option(help="After an unconfirmed submit: continue with this provider job."),
+    ] = None,
+    resubmit: Annotated[
+        bool,
+        typer.Option(
+            "--resubmit", help="After an unconfirmed submit: nothing arrived, send again."
+        ),
+    ] = False,
+) -> None:
     """Continue a job that failed, timed out or was interrupted."""
     settings = Settings.from_env()
     store = JobStore(settings.runs_dir)
     job = _load(store, job_id)
-    _finish(_pipeline(job, store, settings).run(job), store)
+    pipeline = _pipeline(job, store, settings)
+    if provider_job or resubmit:
+        try:
+            pipeline.settle_submit(job, provider_job)
+        except PipelineError as exc:
+            raise typer.BadParameter(str(exc)) from None
+    _finish(pipeline.run(job), store)
 
 
 @app.command()
