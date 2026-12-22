@@ -113,13 +113,16 @@ def scale_problems(qa: CreativeQA) -> list[str]:
 def retake_notes(qa: CreativeQA) -> str:
     """What the next take should change, so a failed take is never followed by the same prompt.
 
-    The reviewer's own instructions when it gave any, otherwise the faults it listed.
+    The reviewer's own instructions when it gave any, otherwise the faults it listed, and last
+    its weakest score, which always exists.
     """
     if qa.prompt_changes.strip():
         return qa.prompt_changes.strip()
     if qa.defects:
         return "avoid " + "; ".join(qa.defects)
-    return qa.summary.strip()
+    weakest = min(DIMENSIONS, key=lambda dimension: getattr(qa, dimension).score)
+    evidence = getattr(qa, weakest).evidence
+    return qa.summary.strip() or f"improve {weakest.replace('_', ' ')}: {evidence}"
 
 
 def creative_problems(qa: CreativeQA, settings: Settings) -> list[str]:

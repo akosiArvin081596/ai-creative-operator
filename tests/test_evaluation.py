@@ -2,6 +2,7 @@
 
 from functools import partial
 
+import pytest
 from PIL import Image, ImageStat
 
 from conftest import FINAL, SMALL, ScriptedLLM
@@ -101,13 +102,19 @@ def test_a_low_creative_score_regenerates_once_with_the_reviewers_notes_then_rej
     assert (store.job_dir(job.id) / job.final_video).is_file()
 
 
+@pytest.mark.parametrize(
+    ("defects", "notes"),
+    [
+        (("the coat changes colour at 8.2s",), "avoid the coat changes colour at 8.2s"),
+        ((), "improve realism: seen at 0.7s"),
+    ],
+    ids=["defects listed", "nothing written"],
+)
 def test_a_failed_review_without_notes_is_never_asked_again_and_its_faults_become_the_notes(
-    store, settings, brief, storyboard
+    store, settings, brief, storyboard, defects, notes
 ):
     """Asking again would let the reviewer raise its scores; an identical prompt would be waste."""
-    reviewer = ScriptedLLM(
-        make_review(5, defects=("the coat changes colour at 8.2s",)), make_review(8)
-    )
+    reviewer = ScriptedLLM(make_review(5, defects=defects), make_review(8))
 
     job = Pipeline(store, MockProvider(size=SMALL), settings, reviewer).run(
         store.create(brief, "mock", "kling3_0", storyboard)
@@ -116,4 +123,4 @@ def test_a_failed_review_without_notes_is_never_asked_again_and_its_faults_becom
     assert job.state == JobState.FINALIZED
     assert [attempt.passed for attempt in job.attempts] == [False, True]
     assert len(reviewer.prompts) == 2
-    assert "avoid the coat changes colour at 8.2s" in job.attempts[1].prompt
+    assert notes in job.attempts[1].prompt
