@@ -8,6 +8,10 @@ It is a command-line tool. Each job is one JSON file on disk that records every 
 error and score, so a job can be inspected, resumed after a failure, and never pays for the same
 take twice.
 
+**Time spent:** about 2.5 hours of active work: roughly 25 minutes of planning, 70 of building
+and review, and under an hour on the real runs, the fixes they led to and these docs. Rendering
+and queue time is not counted.
+
 ## Result
 
 **[`output/nomadguard_ad.mp4`](output/nomadguard_ad.mp4)**: 12 seconds, 1080x1920 (9:16), H.264,
@@ -19,10 +23,20 @@ replays it without keys or spend.
 
 | Step | What happened |
 |---|---|
-| Strategy | 3 angles scored on 4 dimensions: "The Exhale" 34/40, "Walk Into the Storm" 29, "The Half-Packed Bag" 28. The top scorer was selected, with the reasons and the audience insight written out |
+| Strategy | 3 angles scored on 4 dimensions: "The Exhale" 34/40, "Walk Into the Storm" 29, "The Half-Packed Bag" 28. The top scorer was selected |
 | Storyboard | 4 scenes (3 + 2 + 3 + 4 s), one look for the whole ad, 3 captions, an end card |
 | Take 1 | Creative QA 7 / 8 / 5 / 7 / 5 (realism, consistency, brief, hook, ad quality). Failed: the moment of relief read as pain, right where the brand is named |
 | Take 2 | Generated again with the reviewer's corrections added to the prompt. 7 / 8 / 7 / 7 / 7. Passed |
+
+Why "The Exhale", in the system's own words (the full text is under `strategy.selection` in the
+job record):
+
+- **Why selected:** "It shows the brief's core problem and promise in one simple moment: a flight
+  is cancelled, and the traveler goes from tense to calm."
+- **Audience insight:** "The hard part is the uncertainty right after the bad news, when they are
+  alone and unsure what happens next."
+- **Why it may perform:** "The opening pairs a tense face with a question frequent travelers will
+  recognise, which gives them a reason to keep watching."
 
 What the reviewer still faults in the final take: in a still frame the exhale
 at about 6 seconds can read as strain, a sign in the background of the opening carries garbled
@@ -32,16 +46,12 @@ to show, and the pipeline is told not to invent any).
 ### What the real runs showed
 
 - **The reviewer is not a rubber stamp.** A test-pattern clip scored 1 to 2 on every dimension.
-  Of the four real takes it reviewed, two failed and two passed; one pass sat exactly on the
-  required mean of 7.0.
-- **Resume holds with real money.** One paid run was interrupted on purpose while the provider
-  was still rendering. `aco resume` waited on the same provider job, and the account showed one
-  charge.
+  Of the four real takes it reviewed, two failed and two passed.
+- **Resume holds with real money.** A paid run interrupted mid-render resumed on the same
+  provider job, and the account showed one charge.
 - **The reviews changed the rules, not the pass marks.** The first two reviewed takes lost points
-  for the same two things: the hook caption sat on the head or on a bright background, and the
-  end card darkened the closing expression. Captions now share one position below the face, the
-  storyboard is told where captions and the end card sit, and the end card leaves the upper part
-  of the frame alone. The final ad is the first run after that change.
+  for a caption on the face and an end card over the closing expression. The layout and the
+  storyboard rules were changed; the final ad is the first run after that.
 - **Spend:** 130 Higgsfield credits in total: a 3-second probe (7.5) and four full takes
   (30 to 32.5 each).
 
@@ -154,12 +164,10 @@ playable test clip, so the whole pipeline, finishing and QA included, runs in th
 5. **Errors are sorted, not just caught.** Transient ones (rate limits, failed reads, dropped
    downloads) retry with backoff. Permanent ones (content refusal, sign-in, budget) stop with a
    message that says what to do. A submit is the one call that costs money, so its default is
-   reversed: unless the provider names a rejection (bad parameters, sign-in, credits), a failed
-   submit counts as "outcome unknown" and is never sent again automatically, because the first
-   one may already be paid for. The attempt is marked `submitting` before the call, so this also
-   holds when the process is killed mid-call. A resume asks a person to settle it:
-   `aco resume <job> --provider-job <id>` continues with the take the provider holds (the id is
-   checked with the provider first), `--resubmit` sends it again.
+   reversed: unless the provider names a rejection, a failed submit counts as "outcome unknown"
+   and is never sent again automatically, because the first one may already be paid for. This
+   also holds when the process is killed mid-call. A person settles it on resume, with the
+   provider's job id (`--provider-job <id>`, checked with the provider first) or `--resubmit`.
 6. **A credit ceiling.** Each take is priced before it is submitted and refused if the job would
    pass `ACO_MAX_CREDITS`. If the price cannot be read, the job stops rather than skip the check.
 7. **A CLI, not a UI.** The job file is the interface; `aco status` prints it for people.
@@ -177,12 +185,16 @@ playable test clip, so the whole pipeline, finishing and QA included, runs in th
   little earlier or later.
 - A failed creative review regenerates the whole ad; there is no per-scene retry.
 - The JSON store assumes one process per job. There is no locking.
-- After an unknown-outcome submit a person has to look at the provider's job list. The pipeline
-  does not search it for the lost take.
-- The list of errors that count as a definite rejection is short on purpose. A real rejection
-  with other wording stops the job as "outcome unknown" and costs one `--resubmit`, which is the
-  cheap side to be wrong on.
+- A real rejection worded in a way the adapter does not know stops the job as "outcome unknown"
+  and costs one `--resubmit`, which is the cheap side to be wrong on.
 - Only 9:16 briefs are accepted; the size checks and the finishing step assume vertical video.
+
+## Tests
+
+`uv run pytest` needs no keys: the mock provider renders a real clip and Claude's answers are
+scripted. The 29 tests (47 cases) sit where a mistake costs money or ships a bad ad: never
+paying twice (resume, unconfirmed submits, downloads that stop early, the credit ceiling), the
+rules the model's answers must pass, and QA being able to fail a take.
 
 ## Intentionally not implemented
 

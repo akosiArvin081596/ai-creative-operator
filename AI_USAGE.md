@@ -27,10 +27,12 @@
 
 ## Which parts are AI-generated
 
-- **Code and tests:** written by Claude Code from the approved plan. My part was the plan, the
-  constraints (stack, budget, what to leave out), the decisions listed below, and reading the
-  result until I could explain every module.
-- **README and this file:** drafted with AI, then checked by me against the code and the job files.
+- **Code and tests:** nearly all of it, written by Claude Code from the plan I approved. My part
+  was direction and the gates: signing off the plan (stack, scope, what to leave out), the spend
+  caps, the rule that an independent review comes before any paid generation, and the call to
+  stop and fix when that review said no.
+- **README and this file:** drafted by AI from the code and the job records. The figures in them
+  are taken from the job files and the provider's balance, not from memory.
 - **Inside the product, by design:** the angles, the storyboard, the video prompt and the creative
   review are model output. Every answer is saved under `runs/<job>/llm/`. Which angle wins and
   whether a take passes are decided by code, not by the model.
