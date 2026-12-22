@@ -2,23 +2,12 @@
 
 import pytest
 
+from conftest import ScriptedLLM
 from creative_operator.errors import PermanentError
 from creative_operator.models import Angle, AngleScore, Selection, Storyboard, Strategy
 from creative_operator.stages.prompt_builder import build_prompt
 from creative_operator.stages.storyboard import plan_storyboard
 from creative_operator.stages.strategy import plan_strategy
-
-
-class ScriptedLLM:
-    """Returns prepared answers in order and keeps the prompts it was sent."""
-
-    def __init__(self, *answers):
-        self.answers = list(answers)
-        self.prompts: list[str] = []
-
-    def ask(self, schema, *, system, prompt, images=()):
-        self.prompts.append(prompt)
-        return self.answers.pop(0)
 
 
 def make_strategy(selected: str = "Calm in the chaos") -> Strategy:

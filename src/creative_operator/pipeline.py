@@ -5,13 +5,15 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import TypeVar
 
 from .config import Settings
 from .errors import PermanentError, PipelineError, PollTimeout, with_retries
 from .llm.base import LLM
-from .models import Attempt, Event, Job, JobError, JobState, now
+from .models import Attempt, Event, Job, JobError, JobState, Storyboard, TechnicalQA, now
 from .providers.base import GenerationRequest, ProviderState, ProviderStatus, VideoProvider
+from .qa.creative import creative_problems, review
 from .qa.technical import check_video
 from .stages.prompt_builder import build_prompt
 from .stages.storyboard import plan_storyboard, storyboard_problems
@@ -19,6 +21,8 @@ from .stages.strategy import plan_strategy
 from .store import JobStore
 
 T = TypeVar("T")
+# (raw video, destination, storyboard, brand name, probe of the raw video)
+Finisher = Callable[[Path, Path, Storyboard, str, TechnicalQA], object]
 
 
 class Pipeline:
@@ -28,6 +32,7 @@ class Pipeline:
         provider: VideoProvider,
         settings: Settings,
         llm: LLM | None = None,
+        finisher: Finisher | None = None,
         *,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
@@ -36,6 +41,7 @@ class Pipeline:
         self.provider = provider
         self.settings = settings
         self.llm = llm
+        self.finisher = finisher
         self.sleep = sleep
         self.clock = clock
 
@@ -138,10 +144,12 @@ class Pipeline:
                 kind="attempts_exhausted",
             )
         assert job.storyboard is not None
+        # A take that failed creative review passes the reviewer's corrections to the next one.
+        notes = last.creative.prompt_changes if last and last.creative else ""
         attempt = Attempt(
             number=number,
             model=job.video_model,
-            prompt=build_prompt(job.storyboard, job.brief.aspect_ratio, job.video_model),
+            prompt=build_prompt(job.storyboard, job.brief.aspect_ratio, job.video_model, notes),
             duration=job.storyboard.total_seconds,
         )
         request = self._request(job, attempt)
@@ -179,31 +187,54 @@ class Pipeline:
 
     def _evaluate(self, job: Job) -> None:
         attempt = job.attempts[-1]
-        width, height = (int(part) for part in job.brief.aspect_ratio.split(":"))
-        attempt.technical = check_video(
-            self.store.job_dir(job.id) / (attempt.raw_video or ""),
-            min_seconds=job.brief.min_seconds,
-            max_seconds=job.brief.max_seconds,
-            min_width=self.settings.min_width,
-            min_height=self.settings.min_height,
-            aspect=(width, height),
-        )
-        attempt.passed = attempt.technical.valid
+        settings, brief, board = self.settings, job.brief, job.storyboard
+        assert board is not None
+        folder = self.store.job_dir(job.id)
+        width, height = (int(part) for part in brief.aspect_ratio.split(":"))
+
+        def check(path, min_width: int, min_height: int):
+            return check_video(
+                path,
+                min_seconds=brief.min_seconds,
+                max_seconds=brief.max_seconds,
+                min_width=min_width,
+                min_height=min_height,
+                aspect=(width, height),
+            )
+
+        # The raw file is checked first: a broken download is not worth finishing or reviewing.
+        video = folder / (attempt.raw_video or "")
+        technical = check(video, settings.min_width, settings.min_height)
+        if technical.valid and self.finisher:
+            video = folder / f"attempt-{attempt.number}-final.mp4"
+            self.finisher(folder / (attempt.raw_video or ""), video, board, brief.brand, technical)
+            technical = check(video, settings.final_width, settings.final_height)
+        attempt.technical = technical
+        attempt.final_video = video.name
+        attempt.qa_problems = list(technical.problems)
+
+        llm = self.llm
+        if technical.valid and llm:
+            frames = folder / f"attempt-{attempt.number}-frames"
+            duration = technical.duration or float(board.total_seconds)
+            attempt.creative = self._retry(lambda: review(llm, video, duration, job, frames))
+            attempt.qa_problems = creative_problems(attempt.creative, settings)
+
+        attempt.passed = not attempt.qa_problems
         attempt.finished_at = now()
+        reasons = "; ".join(attempt.qa_problems)
         if attempt.passed:
-            job.final_video = attempt.raw_video
+            job.final_video = attempt.final_video
             self._move(job, JobState.FINALIZED, f"attempt {attempt.number} passed QA")
-            return
-        reasons = "; ".join(attempt.technical.problems)
-        if attempt.number < self.settings.max_attempts:
+        elif attempt.number < settings.max_attempts:
             self._move(
                 job,
                 JobState.GENERATING,
-                f"attempt {attempt.number} failed QA ({reasons}); retrying",
+                f"attempt {attempt.number} failed QA ({reasons}); generating again",
             )
         else:
             # The asset stays on the job so a person can look at what was rejected.
-            job.final_video = attempt.raw_video
+            job.final_video = attempt.final_video
             self._move(job, JobState.REJECTED, f"attempt {attempt.number} failed QA ({reasons})")
 
     def _request(self, job: Job, attempt: Attempt) -> GenerationRequest:

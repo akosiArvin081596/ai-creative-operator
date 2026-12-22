@@ -103,6 +103,26 @@ class TechnicalQA(BaseModel):
     problems: list[str] = []
 
 
+class Score(BaseModel):
+    score: int = Field(description="1 to 10.")
+    evidence: str = Field(description="One sentence that cites frame timestamps.")
+
+
+class CreativeQA(BaseModel):
+    """A vision model's review of frames from the finished ad. Defects come before scores."""
+
+    defects: list[str]
+    realism: Score
+    visual_consistency: Score
+    brief_adherence: Score
+    hook_strength: Score
+    advertising_quality: Score
+    summary: str
+    prompt_changes: str = Field(
+        description="What to change in the video prompt if it were generated again, or empty."
+    )
+
+
 class JobState(StrEnum):
     CREATED = "CREATED"
     PLANNING = "PLANNING"
@@ -124,7 +144,10 @@ class Attempt(BaseModel):
     provider_job_id: str | None = None
     provider_status: str | None = None
     raw_video: str | None = None
+    final_video: str | None = None
     technical: TechnicalQA | None = None
+    creative: CreativeQA | None = None
+    qa_problems: list[str] = []
     passed: bool | None = None
     error: str | None = None
     started_at: datetime = Field(default_factory=now)
@@ -150,6 +173,7 @@ class Job(BaseModel):
     brief: Brief
     provider: str
     video_model: str
+    video_params: dict[str, str] = {}
     llm: str = "claude"
     strategy: Strategy | None = None
     storyboard: Storyboard | None = None

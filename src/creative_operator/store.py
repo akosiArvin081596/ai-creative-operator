@@ -28,6 +28,7 @@ class JobStore:
         video_model: str,
         storyboard: Storyboard | None = None,
         llm: str = "claude",
+        video_params: dict[str, str] | None = None,
     ) -> Job:
         job_id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
         job = Job(
@@ -35,6 +36,7 @@ class JobStore:
             brief=brief,
             provider=provider,
             video_model=video_model,
+            video_params=video_params or {},
             llm=llm,
             storyboard=storyboard,
         )

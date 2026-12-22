@@ -22,6 +22,10 @@ class Settings(BaseModel):
     retry_base_delay: float = 2.0
     min_width: int = 720
     min_height: int = 1280
+    final_width: int = 1080
+    final_height: int = 1920
+    min_score: int = 6
+    min_mean_score: float = 7.0
 
     @classmethod
     def from_env(cls, **overrides: object) -> Settings:
