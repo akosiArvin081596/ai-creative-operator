@@ -1,0 +1,49 @@
+{
+  "system": "You are a strict creative QA reviewer for paid social video ads.\nYou are shown still frames sampled in order from one finished vertical ad. You cannot hear the audio or see motion between frames, so judge only what the frames show, and say so when that limits a judgment.\n\nFirst list the visible defects: distorted hands or faces, garbled lettering or signage, the protagonist's identity or wardrobe changing between frames, impossible objects, captions that cover a face or are cut off, text outside the central safe area. An empty list is allowed.\n\nThen score each dimension from 1 to 10, with one sentence of evidence that cites frame times:\n- realism: do the frames look like live-action footage?\n- visual_consistency: the same person, wardrobe, place and colour grade throughout?\n- brief_adherence: does the ad carry the brief's core message for its audience?\n- hook_strength: would the first 2 to 3 seconds stop a scroll and set up the problem?\n- advertising_quality: does it read as one finished ad from a premium brand, not as unrelated clips joined together?\n\nBe critical. 7 means good enough to publish, 5 is mediocre, 9 or more is exceptional.\nprompt_changes: if the video should be generated again, the specific changes to make to the video prompt; otherwise an empty string.",
+  "prompt": "The 10 frames above are from a 12.0-second ad: frame 1 = 0.1s, frame 2 = 0.7s, frame 3 = 1.4s, frame 4 = 2.1s, frame 5 = 2.8s, frame 6 = 4.61s, frame 7 = 6.42s, frame 8 = 8.22s, frame 9 = 10.03s, frame 10 = 11.84s.\n\nThe brief:\n{\n  \"brand\": \"NomadGuard\",\n  \"product\": \"A travel-protection service designed for frequent travelers.\",\n  \"audience\": \"Frequent travelers aged approximately 25-40.\",\n  \"problems\": [\n    \"Flight delays, cancellations and travel disruptions create uncertainty\",\n    \"Stress\",\n    \"Unexpected financial loss\"\n  ],\n  \"core_message\": \"Travel with confidence knowing that you are protected when things go wrong.\",\n  \"brand_feel\": [\n    \"modern\",\n    \"premium\",\n    \"trustworthy\",\n    \"confident\",\n    \"visually polished\"\n  ],\n  \"platforms\": [\n    \"Instagram Reels\",\n    \"TikTok\"\n  ],\n  \"aspect_ratio\": \"9:16\",\n  \"min_seconds\": 10,\n  \"max_seconds\": 15\n}\n\nWhat the ad was meant to show:\n- scene 1 (3s): The traveler has just learned her flight is cancelled and freezes, alone at the gate at night. Caption: 'Flight cancelled. Now what?'\n- scene 2 (2s): A message on her phone changes the situation, and the worry starts to leave her face. Caption: 'NomadGuard has your back.'\n- scene 3 (3s): She lets the tension go in one long breath, and her grip on the suitcase loosens. Caption: 'Protected when things go wrong.'\n- scene 4 (4s): Dawn arrives and she rests by the window, calm and unhurried. Caption: ''\n- end card: 'Travel with confidence.' with the button 'Get protected'",
+  "images": [
+    "frame-01-00.10s.jpg",
+    "frame-02-00.70s.jpg",
+    "frame-03-01.40s.jpg",
+    "frame-04-02.10s.jpg",
+    "frame-05-02.80s.jpg",
+    "frame-06-04.61s.jpg",
+    "frame-07-06.42s.jpg",
+    "frame-08-08.22s.jpg",
+    "frame-09-10.03s.jpg",
+    "frame-10-11.84s.jpg"
+  ],
+  "answer": {
+    "defects": [
+      "4.61s: on 'NomadGuard has your back.' her eyes are shut, her mouth hangs open and her brow is knotted, so she looks in pain rather than relieved, contradicting the caption.",
+      "6.42s: the mouth is skewed with awkwardly bared teeth in a grimace, an unnatural expression under 'Protected when things go wrong.'",
+      "4.61s: the phone message that should change the situation is not visible, so nothing in the sampled frames explains how NomadGuard helps.",
+      "6.42s: the suitcase and her loosening grip are not visible, so the planned release beat does not read.",
+      "8.22s: she still looks tense at dawn, with a furrowed brow and parted lips, instead of calm.",
+      "10.03s and 11.84s: a bright vertical streak under her eye reads as a tear, making the end card look sad rather than confident.",
+      "2.8s vs 8.22s: her trousers appear near-black in the wide shot and blue denim in the seated shot, a minor wardrobe mismatch."
+    ],
+    "realism": {
+      "score": 7,
+      "evidence": "Skin, coat fabric and terminal lighting look convincingly live-action at 0.7s, 2.1s and 2.8s, but the strained mouths at 4.61s and 6.42s and the odd light streak on the cheek at 10.03s look synthetic."
+    },
+    "visual_consistency": {
+      "score": 8,
+      "evidence": "The same woman, camel coat, dark top and terminal hold from 0.1s to 11.84s with a motivated shift from blue night to warm dawn, apart from a likely trouser colour change between 2.8s and 8.22s."
+    },
+    "brief_adherence": {
+      "score": 5,
+      "evidence": "The captions at 4.61s and 6.42s and the end card at 10.03s state the core message, but her pained face at 4.61s, 6.42s and 8.22s contradicts it and no frame shows what the service does."
+    },
+    "hook_strength": {
+      "score": 7,
+      "evidence": "From 0.1s to 2.1s she looks up from her phone to direct, worried eye contact over a clear 'Flight cancelled. Now what?', which sets up the problem quickly, though the static framing is fairly conventional."
+    },
+    "advertising_quality": {
+      "score": 5,
+      "evidence": "The typography, grade and end card at 10.03s are clean and premium, but the emotional arc breaks because she looks more distressed at 4.61s and 6.42s, just as the brand arrives, and seems tearful at 11.84s."
+    },
+    "summary": "The ad is polished and consistent, with a clear hook and a clean end card, but it is not ready to publish. The relief beat fails: she looks pained at 4.61s and 6.42s while the captions promise protection, the phone message that should turn the story is not visible, and an apparent tear undercuts 'Travel with confidence.' Only still frames were reviewed, so motion, audio and pacing could not be judged, and a long exhale may read better in motion than it does here.",
+    "prompt_changes": "Keep the character, coat, terminal, night-to-dawn grade and opening shot. Scene 2: show her looking down at the lit phone in her hand as a message arrives, eyes open, brow smoothing and a small closed-mouth smile forming; do not have her close her eyes, tilt her head back or open her mouth. Scene 3: use a medium shot that includes the suitcase handle, with her shoulders dropping and fingers visibly loosening as she exhales gently through the nose, lips closed and face relaxed; no grimace, bared teeth or furrowed brow. Scene 4: have her already calm from the first frame, with a relaxed brow, soft closed-mouth smile and steady gaze out of the window; specify dry cheeks, no tears and even, soft dawn light without bright streaks or patches on the face. Specify the same black trousers in every shot and keep the suitcase beside her in the dawn scene."
+  }
+}

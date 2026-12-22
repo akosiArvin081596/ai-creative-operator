@@ -1,0 +1,62 @@
+{
+  "system": "You are a senior creative strategist for short-form paid social ads (Instagram Reels, TikTok).\nYou turn a brand brief into ad angles for one 10 to 15 second vertical video. A text-to-video model renders it and captions are added in post-production.\n\nRules:\n- Use only what the brief says. Never invent prices, statistics, guarantees, partners or features.\n- Give exactly 3 angles. Each rests on a different emotion and looks different on screen.\n- Each angle must work with the sound off and with no dialogue: one traveler, one clear change from tension to relief.\n- hook: what the viewer sees in the first 2 seconds, plus on-screen text of at most 5 words.\n- concept: the story in two or three sentences, first frame to last.\n- cta: at most 3 words that tell the viewer what to do next.\n- Score every angle from 1 to 10 on each dimension. Be critical; a 10 is rare.\n  hook_strength: would a scrolling viewer stop within 2 seconds?\n  clarity: is the message obvious within 12 seconds without explanation?\n  brand_fit: does it feel premium, trustworthy and confident?\n  producibility: can a text-to-video model render it photorealistically? Favour one person, simple physical actions and plain settings. Penalise readable text or app screens in frame, crowds acting together, fast action and anything that needs exact continuity.\n- Select the angle with the highest total score, and explain the choice in plain language a marketing lead would accept.",
+  "prompt": "The brief:\n{\n  \"brand\": \"NomadGuard\",\n  \"product\": \"A travel-protection service designed for frequent travelers.\",\n  \"audience\": \"Frequent travelers aged approximately 25-40.\",\n  \"problems\": [\n    \"Flight delays, cancellations and travel disruptions create uncertainty\",\n    \"Stress\",\n    \"Unexpected financial loss\"\n  ],\n  \"core_message\": \"Travel with confidence knowing that you are protected when things go wrong.\",\n  \"brand_feel\": [\n    \"modern\",\n    \"premium\",\n    \"trustworthy\",\n    \"confident\",\n    \"visually polished\"\n  ],\n  \"platforms\": [\n    \"Instagram Reels\",\n    \"TikTok\"\n  ],\n  \"aspect_ratio\": \"9:16\",\n  \"min_seconds\": 10,\n  \"max_seconds\": 15\n}",
+  "images": [],
+  "answer": {
+    "angles": [
+      {
+        "name": "The Exhale",
+        "target_emotion": "Relief",
+        "hook": "Close-up of a traveler alone at an empty airport gate at night, eyes lifting from their phone, jaw tight, frozen mid-breath. On-screen text: \"Flight cancelled. Now what?\"",
+        "concept": "A traveler stands alone at a dim, blue-lit gate, shoulders tense, one hand gripping a suitcase handle. They glance at their phone, screen turned away from camera, then close their eyes and let out a long, slow breath as their grip loosens. They sit back by the window as warm dawn light fills the frame, calm and unhurried, while the caption reads \"Protected when things go wrong.\"",
+        "cta": "Get protected"
+      },
+      {
+        "name": "Walk Into the Storm",
+        "target_emotion": "Confidence",
+        "hook": "A traveler seen from behind, stopped at glass terminal doors as heavy rain hammers the dark street outside. On-screen text: \"Plans just fell apart.\"",
+        "concept": "A traveler hesitates at the doors, head lowered, watching the storm that has disrupted their trip. They straighten up, lift their chin, take hold of their suitcase and step out under the canopy at a steady pace. The rain thins and golden light breaks across the wet pavement as they give a small, assured smile, with the caption \"Travel with confidence.\"",
+        "cta": "Explore NomadGuard"
+      },
+      {
+        "name": "The Half-Packed Bag",
+        "target_emotion": "Fear of loss",
+        "hook": "A traveler sits motionless on the edge of a bed beside a half-packed suitcase, a folded shirt slipping from their hands. On-screen text: \"What could this cost you?\"",
+        "concept": "In a grey, quiet bedroom, a traveler stares at an open suitcase, weighed down by the thought of losing money on a disrupted trip. They pause, place one hand on the case and visibly settle as soft morning sun spreads across the room. They fold the last shirt, close the lid and stand up ready to go, with the caption \"Go knowing you're protected.\"",
+        "cta": "Protect your trip"
+      }
+    ],
+    "selection": {
+      "selected": "The Exhale",
+      "why_selected": "It has the highest total score, 34 out of 40, against 29 for Walk Into the Storm and 28 for The Half-Packed Bag. It shows the brief's core problem and promise in one simple moment: a flight is cancelled, and the traveler goes from tense to calm. It also needs only one person, one location and small movements, so it is the most likely to render cleanly and look premium.",
+      "audience_insight": "For people who fly often, disruption is a familiar risk rather than a remote one. The hard part is the uncertainty right after the bad news, when they are alone and unsure what happens next. This angle speaks to that moment and offers reassurance instead of adding more alarm.",
+      "why_it_may_perform": "The opening pairs a tense face with a question frequent travelers will recognise, which gives them a reason to keep watching. The shift from cold blue to warm dawn light makes the change clear with the sound off. The main risk is that airport scenes are common in travel ads, so the close-up and the caption need to land immediately.",
+      "scores": [
+        {
+          "name": "The Exhale",
+          "hook_strength": 7,
+          "clarity": 9,
+          "brand_fit": 9,
+          "producibility": 9,
+          "note": "Instantly relatable and easy to follow without sound. The airport setting is familiar, so the hook depends on a strong facial expression. Keep the phone screen and any departure boards out of view."
+        },
+        {
+          "name": "Walk Into the Storm",
+          "hook_strength": 8,
+          "clarity": 7,
+          "brand_fit": 8,
+          "producibility": 6,
+          "note": "The most cinematic opening, but the storm could read as a weather story rather than travel protection. Rain, glass reflections and the change in light within one scene raise the rendering risk."
+        },
+        {
+          "name": "The Half-Packed Bag",
+          "hook_strength": 6,
+          "clarity": 6,
+          "brand_fit": 8,
+          "producibility": 8,
+          "note": "A plain setting with one person, but financial worry is hard to show visually and relies on the caption. The opening is quiet for a fast feed, and folding fabric may show small rendering errors."
+        }
+      ]
+    }
+  }
+}
