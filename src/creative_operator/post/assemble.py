@@ -81,10 +81,11 @@ def caption_image(text: str, size: tuple[int, int], *, hook: bool) -> Image.Imag
 def end_card_image(brand: str, headline: str, cta: str, size: tuple[int, int]) -> Image.Image:
     width, height = size
     image = Image.new("RGBA", size, (0, 0, 0, 0))
-    # A scrim that darkens toward the bottom gives the type contrast without hiding the shot.
+    # The scrim is at full strength before the first line of type, so whatever the shot holds
+    # there never competes with the words. The upper part of the frame stays visible.
     scrim = Image.new("L", (1, height), 0)
     for y in range(height):
-        scrim.putpixel((0, y), int(215 * min(1.0, max(0.0, (y / height - 0.30) / 0.45))))
+        scrim.putpixel((0, y), int(228 * min(1.0, max(0.0, (y / height - 0.24) / 0.30))))
     image.paste((8, 12, 22, 255), (0, 0, width, height), scrim.resize(size))
 
     _text(image, " ".join(brand.upper()), height * 0.575, int(height * 0.019))
