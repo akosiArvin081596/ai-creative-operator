@@ -9,6 +9,9 @@ import typer
 from pydantic import BaseModel, ValidationError
 
 from .config import Settings
+from .llm.base import LLM
+from .llm.claude import ClaudeLLM
+from .llm.recorded import RecordingLLM, ReplayLLM
 from .models import Brief, Job, JobState, Storyboard
 from .pipeline import Pipeline
 from .providers.base import VideoProvider
@@ -30,6 +33,17 @@ def _provider(name: str) -> VideoProvider:
     raise typer.BadParameter(f"unknown provider '{name}'")
 
 
+def _llm(job: Job, store: JobStore, settings: Settings) -> LLM:
+    if job.llm == "recorded":
+        return ReplayLLM(settings.fixtures_dir)
+    claude = ClaudeLLM(settings.llm_model, settings.llm_effort)
+    return RecordingLLM(claude, store.job_dir(job.id) / "llm")
+
+
+def _pipeline(job: Job, store: JobStore, settings: Settings) -> Pipeline:
+    return Pipeline(store, _provider(job.provider), settings, _llm(job, store, settings))
+
+
 def _read(model: type[M], path: Path) -> M:
     try:
         return model.model_validate_json(path.read_text())
@@ -46,6 +60,8 @@ def _load(store: JobStore, job_id: str) -> Job:
 
 def _show(job: Job, store: JobStore) -> None:
     typer.echo(f"job {job.id}  {job.state.value}  ({job.provider}, {job.video_model})")
+    if job.strategy:
+        typer.echo(f"  angle       {job.strategy.selection.selected}")
     if job.storyboard:
         board = job.storyboard
         typer.echo(f"  storyboard  {len(board.scenes)} scenes, {board.total_seconds}s")
@@ -79,17 +95,22 @@ def run(
     ] = None,
     provider: Annotated[str, typer.Option(help="Video provider.")] = "mock",
     model: Annotated[str | None, typer.Option(help="Video model id.")] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="No keys, no spend: recorded answers and a test clip."),
+    ] = False,
 ) -> None:
     """Create a job from a brief and run it to a finished video."""
     settings = Settings.from_env(video_model=model)
     store = JobStore(settings.runs_dir)
     job = store.create(
         _read(Brief, brief),
-        provider,
+        "mock" if dry_run else provider,
         settings.video_model,
         _read(Storyboard, storyboard) if storyboard else None,
+        llm="recorded" if dry_run else "claude",
     )
-    _finish(Pipeline(store, _provider(provider), settings).run(job), store)
+    _finish(_pipeline(job, store, settings).run(job), store)
 
 
 @app.command()
@@ -98,7 +119,7 @@ def resume(job_id: str) -> None:
     settings = Settings.from_env()
     store = JobStore(settings.runs_dir)
     job = _load(store, job_id)
-    _finish(Pipeline(store, _provider(job.provider), settings).run(job), store)
+    _finish(_pipeline(job, store, settings).run(job), store)
 
 
 @app.command()

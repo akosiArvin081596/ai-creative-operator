@@ -5,24 +5,20 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import Protocol, TypeVar
+from typing import TypeVar
 
 from .config import Settings
 from .errors import PermanentError, PipelineError, PollTimeout, with_retries
-from .models import Attempt, Brief, Event, Job, JobError, JobState, Storyboard, Strategy, now
+from .llm.base import LLM
+from .models import Attempt, Event, Job, JobError, JobState, now
 from .providers.base import GenerationRequest, ProviderState, ProviderStatus, VideoProvider
 from .qa.technical import check_video
 from .stages.prompt_builder import build_prompt
-from .stages.storyboard import storyboard_problems
+from .stages.storyboard import plan_storyboard, storyboard_problems
+from .stages.strategy import plan_strategy
 from .store import JobStore
 
 T = TypeVar("T")
-
-
-class Planner(Protocol):
-    def plan_strategy(self, brief: Brief) -> Strategy: ...
-
-    def plan_storyboard(self, brief: Brief, strategy: Strategy) -> Storyboard: ...
 
 
 class Pipeline:
@@ -31,7 +27,7 @@ class Pipeline:
         store: JobStore,
         provider: VideoProvider,
         settings: Settings,
-        planner: Planner | None = None,
+        llm: LLM | None = None,
         *,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
@@ -39,7 +35,7 @@ class Pipeline:
         self.store = store
         self.provider = provider
         self.settings = settings
-        self.planner = planner
+        self.llm = llm
         self.sleep = sleep
         self.clock = clock
 
@@ -70,15 +66,18 @@ class Pipeline:
 
     def _plan(self, job: Job) -> None:
         if job.storyboard is None:
-            if self.planner is None:
+            llm, brief = self.llm, job.brief
+            if llm is None:
                 raise PermanentError(
-                    "this job has no storyboard and no planner is configured; pass --storyboard",
+                    "this job has no storyboard and no language model is configured",
                     kind="configuration",
                 )
             if job.strategy is None:
-                job.strategy = self.planner.plan_strategy(job.brief)
+                job.strategy = self._retry(lambda: plan_strategy(llm, brief))
+                # Saved on its own, so a failure while storyboarding does not redo the strategy.
                 self._note(job, f"strategy ready, selected: {job.strategy.selection.selected}")
-            job.storyboard = self.planner.plan_storyboard(job.brief, job.strategy)
+            strategy = job.strategy
+            job.storyboard = self._retry(lambda: plan_storyboard(llm, brief, strategy))
         problems = storyboard_problems(job.storyboard, job.brief)
         if problems:
             raise PermanentError(
@@ -142,7 +141,7 @@ class Pipeline:
         attempt = Attempt(
             number=number,
             model=job.video_model,
-            prompt=build_prompt(job.storyboard, job.brief.aspect_ratio),
+            prompt=build_prompt(job.storyboard, job.brief.aspect_ratio, job.video_model),
             duration=job.storyboard.total_seconds,
         )
         request = self._request(job, attempt)
