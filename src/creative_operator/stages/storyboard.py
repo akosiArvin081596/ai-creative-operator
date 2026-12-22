@@ -26,12 +26,13 @@ text.
 Structure:
 - 3 or 4 scenes, whole seconds each. The total must be between {min_seconds} and {max_seconds} \
 seconds; aim for 12.
-- Scene 1 is the hook: at most 3 seconds, and it shows the tension at once. Its caption sits a \
-quarter of the way down the frame, so compose the shot with the protagonist's face in the lower \
-two thirds and plain background above it.
+- Scene 1 is the hook: at most 3 seconds. It opens on the protagonist's face, large in the frame \
+and turned towards the camera, with the tension readable in the first second.
+- Every caption sits two thirds of the way down the frame. Keep faces in the upper half, so a \
+caption falls on clothing or plain background and never on a face.
 - The final scene runs at least 4 seconds and settles into a calm, stable frame. The end card \
-covers the lower half of the frame, so the protagonist stays in the upper third and nothing \
-that matters sits below the middle.
+covers the lower half of the frame, so the protagonist's face stays in the upper third and \
+nothing that matters sits below the middle.
 - Follow the selected angle's concept from first frame to last. The story must read with the \
 sound off: the viewer sees the problem, then what changes it, then the result.
 - The turning point shows its cause, for example the protagonist reading their phone, and that \
@@ -51,10 +52,11 @@ do not describe them again. No dialogue and nobody speaking to camera.
 - Never ask for readable text, logos, brand names, numbers or app interfaces in frame. A phone \
 is seen from behind or as a soft glow on the face; boards and signs stay out of focus.
 - caption: on-screen text added in post, at most 5 words, or an empty string. Scene 1's caption \
-is the hook line. Later captions sit two thirds of the way down the frame.
+is the hook line.
 
 audio: one sentence of ambience and music for the whole ad. No voice.
-end_card: a headline of at most 5 words that carries the core message, and a cta of at most 3 words.
+end_card: a headline of at most 5 words that carries the core message, and a cta of at most 3 \
+words that tells the viewer what to do next and does not repeat the headline.
 
 Never invent prices, statistics, guarantees or features. On-screen text has no digits and no \
 currency symbols."""

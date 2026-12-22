@@ -86,10 +86,11 @@ def _text(image: Image.Image, text: str, center_y: float, size: int, fill=WHITE)
 
 
 def caption_image(text: str, size: tuple[int, int], *, hook: bool) -> Image.Image:
-    """Captions stay inside the middle of the frame, clear of the apps' own buttons and labels."""
+    """Captions sit two thirds of the way down: under a face framed in the upper half, and above
+    the part of the screen the apps cover with their own buttons and labels."""
     width, height = size
     image = Image.new("RGBA", size, (0, 0, 0, 0))
-    _text(image, text, height * (0.27 if hook else 0.70), int(height * (0.05 if hook else 0.04)))
+    _text(image, text, height * 0.68, int(height * (0.05 if hook else 0.04)))
     return image
 
 
@@ -97,10 +98,11 @@ def end_card_image(brand: str, headline: str, cta: str, size: tuple[int, int]) -
     width, height = size
     image = Image.new("RGBA", size, (0, 0, 0, 0))
     # The scrim is at full strength before the first line of type, so whatever the shot holds
-    # there never competes with the words. The upper part of the frame stays visible.
+    # there never competes with the words. It starts below the upper 40% of the frame, which is
+    # where the storyboard keeps the face in the closing shot.
     scrim = Image.new("L", (1, height), 0)
     for y in range(height):
-        scrim.putpixel((0, y), int(228 * min(1.0, max(0.0, (y / height - 0.24) / 0.30))))
+        scrim.putpixel((0, y), int(228 * min(1.0, max(0.0, (y / height - 0.40) / 0.15))))
     image.paste((8, 12, 22, 255), (0, 0, width, height), scrim.resize(size))
 
     _text(image, " ".join(brand.upper()), height * 0.575, int(height * 0.019))
