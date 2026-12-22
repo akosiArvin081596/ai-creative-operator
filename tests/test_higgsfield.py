@@ -52,14 +52,21 @@ def test_provider_statuses_map_to_pipeline_states(monkeypatch, status, state, pe
     assert (result.state, result.permanent) == (state, permanent)
 
 
-def test_a_submit_that_times_out_is_never_retried_blindly(monkeypatch):
-    def run(command, **kwargs):
-        raise subprocess.TimeoutExpired(command, 120)
-
-    monkeypatch.setattr(subprocess, "run", run)
+def test_a_submit_with_an_unknown_outcome_is_never_retried_blindly(monkeypatch):
+    """The same failures are retried for a status read, where repeating costs nothing."""
     request = GenerationRequest(model="kling3_0", prompt="p", duration=12)
 
+    def timed_out(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, 120)
+
+    monkeypatch.setattr(subprocess, "run", timed_out)
     with pytest.raises(PermanentError) as caught:
         HiggsfieldProvider().generate(request)
+    assert caught.value.kind == "submit_unconfirmed"
+    with pytest.raises(TransientError):
+        HiggsfieldProvider().get_status("job-1")
 
+    fake_cli(monkeypatch, stdout="<html><body>Verify you are human</body></html>")
+    with pytest.raises(PermanentError) as caught:
+        HiggsfieldProvider().generate(request)
     assert caught.value.kind == "submit_unconfirmed"

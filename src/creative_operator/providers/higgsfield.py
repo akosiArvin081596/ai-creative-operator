@@ -21,17 +21,9 @@ MODEL_PARAMS = {
 REFUSED = {"nsfw", "ip_detected"}
 FAILED = {"failed", "canceled", "cancelled"} | REFUSED
 # Only these are retried. An error we do not recognise stops the job, because a blind retry of
-# a submit can pay twice.
-TRANSIENT_SIGNS = (
-    "timed out",
-    "timeout",
-    "connection",
-    "temporar",
-    "<html",
-    "captcha",
-    "502",
-    "503",
-)
+# a submit can pay twice. A timeout is retried for reads only: a submit may have gone through.
+TIMEOUT_SIGNS = ("timed out", "timeout")
+TRANSIENT_SIGNS = ("connection", "temporar", "<html", "captcha", "502", "503")
 SIGN_IN_SIGNS = ("session expired", "not authenticated")
 CREDIT_SIGNS = ("insufficient", "not enough credits")
 
@@ -125,14 +117,7 @@ class HiggsfieldProvider:
                 kind="environment",
             ) from exc
         except subprocess.TimeoutExpired as exc:
-            if submit:
-                # Unlike a read, a submit that timed out may have gone through.
-                raise PermanentError(
-                    "the submit call timed out, so the provider may or may not have accepted it. "
-                    "Check `higgsfield generate list` before resuming, to avoid paying twice",
-                    kind="submit_unconfirmed",
-                ) from exc
-            raise TransientError(f"the Higgsfield call timed out after {self.timeout:g}s") from exc
+            raise self._unclear(f"timed out after {self.timeout:g}s", submit) from exc
         output = (result.stderr.strip() or result.stdout.strip())[:300]
         lowered = (result.stdout + result.stderr).lower()
         if result.returncode != 0:
@@ -142,6 +127,8 @@ class HiggsfieldProvider:
                 )
             if any(sign in lowered for sign in CREDIT_SIGNS):
                 raise PermanentError(f"Higgsfield is out of credits: {output}", kind="credits")
+            if any(sign in lowered for sign in TIMEOUT_SIGNS):
+                raise self._unclear(output, submit)
             if any(sign in lowered for sign in TRANSIENT_SIGNS):
                 raise TransientError(f"Higgsfield call failed: {output}")
             raise PermanentError(f"Higgsfield rejected the call: {output}", kind="provider_request")
@@ -149,7 +136,18 @@ class HiggsfieldProvider:
             return json.loads(result.stdout)
         except json.JSONDecodeError as exc:
             # A zero exit with non-JSON output is usually an anti-bot page in front of the API.
-            raise TransientError(f"Higgsfield returned unreadable output: {output}") from exc
+            raise self._unclear(f"returned unreadable output: {output}", submit) from exc
+
+    @staticmethod
+    def _unclear(reason: str, submit: bool) -> Exception:
+        """A call whose outcome is unknown: safe to repeat for a read, never for a submit."""
+        if not submit:
+            return TransientError(f"the Higgsfield call {reason}")
+        return PermanentError(
+            f"the submit call {reason}, so the provider may or may not have accepted it. "
+            "Check `higgsfield generate list` before resuming, to avoid paying twice",
+            kind="submit_unconfirmed",
+        )
 
 
 def _first_id(data: Any) -> str | None:
